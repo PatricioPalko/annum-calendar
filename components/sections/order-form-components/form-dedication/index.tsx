@@ -58,9 +58,6 @@ export function FormDedication({ control, quantity }: FormDedicationProps) {
         );
       })}
 
-      <p className="text-xs font-medium text-[#3E0F28]/55">
-        Voliteľné — každé venovanie vytlačíme priamo v príslušnom kalendári.
-      </p>
     </div>
   );
 }

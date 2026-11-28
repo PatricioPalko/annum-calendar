@@ -19,9 +19,8 @@ export const MEMORY_SET_LABEL = "Memory set";
 export const MAX_DEDICATION_LENGTH = 200;
 
 export const MEMORY_SET_FEATURES = [
-  "A3 koláž z vybraných fotiek (jednoduché založenie do rámu)",
+  "Darčekovo zabalené, vhodné na darovanie",
   "Osobné venovanie na samostatnom papieri",
-  "10 % zľavový kód na ďalší rok",
 ] as const;
 
 export const ORDER_SHARED_INCLUSIONS = [

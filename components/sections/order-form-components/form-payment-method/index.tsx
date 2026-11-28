@@ -25,7 +25,7 @@ const paymentMethodDetails: Record<
     icon: Landmark,
   },
   cash: {
-    description: "Zaplatíte pri osobnom odbere kalendára.",
+    description: "Zaplatíte pri osobnom odbere.",
     icon: Banknote,
   },
 };

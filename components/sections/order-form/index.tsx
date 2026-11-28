@@ -390,7 +390,7 @@ export default function OrderForm() {
               stepNumber={2}
               totalSteps={totalSteps}
               title="Počet kusov"
-              description="Viac kusov = nižšia cena za kalendár. Všetky kusy si prevezmete naraz."
+              description="Viac kusov = nižšia cena za kalendár."
               isComplete={stepCompletion.quantity}
               isActive={activeStep === "quantity"}
             >

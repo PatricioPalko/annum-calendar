@@ -41,9 +41,9 @@ export const calendarTypes = [
     badge: "Jednoduchý",
     description: "Kalendár s fotkami bez označených dátumov.",
     prices: {
-      1: 23.9,
-      3: 65.7,
-      5: 99.5,
+      1: 23,
+      3: 63,
+      5: 95,
     },
   },
   {
@@ -52,9 +52,9 @@ export const calendarTypes = [
     badge: "Najobľúbenejší",
     description: "Kalendár s fotkami, meninami a narodeninami.",
     prices: {
-      1: 29.9,
-      3: 83.7,
-      5: 129.5,
+      1: 27,
+      3: 75,
+      5: 115,
     },
   },
   {

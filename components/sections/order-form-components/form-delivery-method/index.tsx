@@ -17,7 +17,7 @@ export function FormDeliveryMethod() {
       data-selected="true"
       className={cn(
         orderFormOptionCardClassName,
-        "max-w-lg cursor-default grid-cols-1 hover:border-[#FC5A61] hover:bg-[#FFF7F4]",
+        "w-full cursor-default grid-cols-1 hover:border-[#FC5A61] hover:bg-[#FFF7F4]",
       )}
     >
       <div className="flex min-w-0 items-start gap-2.5">

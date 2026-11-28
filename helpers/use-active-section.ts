@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 const HEADER_OFFSET_PX = 112;
+// scrollToSection lands a section at HEADER_OFFSET_PX, but fractional layout
+// heights can leave its top a fraction of a pixel lower.
+const ACTIVE_TOLERANCE_PX = 4;
 
 export function useActiveSection(sectionIds: string[], enabled: boolean) {
   const [activeSection, setActiveSection] = useState<string | null>(null);
@@ -26,7 +29,7 @@ export function useActiveSection(sectionIds: string[], enabled: boolean) {
 
         const { top } = element.getBoundingClientRect();
 
-        if (top <= HEADER_OFFSET_PX) {
+        if (top <= HEADER_OFFSET_PX + ACTIVE_TOLERANCE_PX) {
           nextActive = sectionId;
         }
       }
