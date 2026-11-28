@@ -2,6 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isAdminEmail } from "@/lib/auth/admin";
+import {
+  applySessionOnly,
+  SESSION_ONLY_COOKIE,
+} from "@/lib/supabase/session-cookies";
 
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/admin/login")) {
@@ -19,6 +23,10 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
+          // Token refreshes keep the lifetime chosen at sign-in.
+          const sessionOnly =
+            request.cookies.get(SESSION_ONLY_COOKIE)?.value === "1";
+
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value);
           });
@@ -26,7 +34,11 @@ export async function proxy(request: NextRequest) {
           response = NextResponse.next({ request });
 
           cookiesToSet.forEach(({ name, value, options }) => {
-            response.cookies.set(name, value, options);
+            response.cookies.set(
+              name,
+              value,
+              applySessionOnly(options, sessionOnly),
+            );
           });
         },
       },

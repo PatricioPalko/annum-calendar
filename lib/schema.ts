@@ -110,10 +110,6 @@ export const orderSchema = z
 
     birthdays: z.array(birthdaySchema),
     namedays: z.array(namedaySchema),
-    termsAccepted: z.boolean().refine((value) => value === true, {
-      message:
-        "Pred odoslaním objednávky je potrebné súhlasiť s obchodnými podmienkami.",
-    }),
     marketingConsent: z.boolean().optional(),
     // Optional in the type so the form can start without a choice; the
     // superRefine below still requires one before submit.

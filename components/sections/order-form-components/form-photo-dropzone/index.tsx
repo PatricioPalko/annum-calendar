@@ -140,10 +140,13 @@ export function PhotoDropzone({
                   variant="dark"
                   size="icon"
                   onClick={() => removeFile(index)}
-                  className="absolute right-2 top-2 size-8 rounded-md opacity-100 transition hover:cursor-pointer sm:size-7 sm:opacity-0 sm:group-hover:opacity-100"
+                  // Always visible: touch screens and keyboards have no hover.
+                  // Touch keeps a 36 px target; with a mouse it shrinks on
+                  // wider screens, where the tiles get smaller.
+                  className="absolute right-1.5 top-1.5 size-9 rounded-md shadow-md sm:size-9 ring-1 ring-white/70 pointer-fine:sm:right-2 pointer-fine:sm:top-2 pointer-fine:sm:size-8 pointer-fine:lg:size-7"
                   aria-label={`Odstrániť ${file.name}`}
                 >
-                  <X className="size-4" />
+                  <X className="size-5 pointer-fine:sm:size-4" />
                 </Button>
 
                 <div className="absolute inset-x-0 bottom-0 bg-black/50 px-2 py-1 text-xs font-medium text-white">

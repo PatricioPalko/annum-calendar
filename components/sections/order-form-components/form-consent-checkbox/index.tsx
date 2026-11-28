@@ -1,9 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Control, Controller } from "react-hook-form";
 
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import type { OrderFormValues } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 
@@ -54,42 +53,8 @@ export function FormConsentCheckbox({
 }: FormConsentCheckboxProps) {
   return (
     <div className={cn("space-y-2", className)}>
-      <Controller
-        name="termsAccepted"
-        control={control}
-        render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <ConsentLabel
-              checked={field.value}
-              invalid={fieldState.invalid}
-              onCheckedChange={field.onChange}
-            >
-              Súhlasím s{" "}
-              <Link
-                href="/obchodne-podmienky"
-                className="font-bold text-[#FC5A61] underline-offset-2 hover:underline"
-                onClick={(event) => event.stopPropagation()}
-              >
-                obchodnými podmienkami
-              </Link>
-              .
-            </ConsentLabel>
-
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          </Field>
-        )}
-      />
-
       <p className="px-2 text-sm font-medium leading-6 text-[#3E0F28]/75">
         Údaje potrebné na vybavenie objednávky spracúvame na základe zmluvy.
-        Viac je v{" "}
-        <Link
-          href="/ochrana-osobnych-udajov"
-          className="font-bold text-[#FC5A61] underline-offset-2 hover:underline"
-        >
-          zásadách ochrany osobných údajov
-        </Link>
-        .
       </p>
 
       <Controller

@@ -14,7 +14,6 @@ const formValues = {
   photos: Array.from({ length: 14 }, () => photo),
   birthdays: [],
   namedays: [],
-  termsAccepted: true,
   dedications: [],
 };
 

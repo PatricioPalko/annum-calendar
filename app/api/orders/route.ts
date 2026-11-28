@@ -96,7 +96,6 @@ const orderBodySchema = z.object({
 
   paymentMethod: z.enum(PAYMENT_METHODS),
 
-  termsAccepted: z.literal(true),
   marketingConsent: z.boolean().optional(),
   discountCode: optionalDiscountCodeSchema,
 
@@ -309,7 +308,6 @@ export async function POST(request: Request) {
       delivery_method: "pickup",
       delivery_price: deliveryPrice,
 
-      terms_accepted_at: new Date().toISOString(),
       marketing_consent_at: values.marketingConsent
         ? new Date().toISOString()
         : null,

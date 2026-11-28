@@ -336,7 +336,6 @@ function renderPaymentInstructionsHtml({
 
 function renderSignature() {
   const logoUrl = `${SITE_URL}/icon-512.png`;
-  const termsUrl = `${SITE_URL}/obchodne-podmienky`;
   const safeWeb = escapeHtml(SITE_URL.replace(/^https:\/\//, ""));
   const safeEmail = escapeHtml(OPERATOR.email);
   const safeOperator = escapeHtml(
@@ -369,9 +368,6 @@ function renderSignature() {
       </p>
       <p style="margin: 14px 0 0; font-size: 12px; color: rgba(62, 15, 40, 0.45);">
         ${safeOperator}
-      </p>
-      <p style="margin: 6px 0 0; font-size: 12px;">
-        <a href="${termsUrl}" style="color: rgba(62, 15, 40, 0.55); text-decoration: underline;">Obchodné podmienky</a>
       </p>
     </div>
   `;

@@ -17,11 +17,6 @@ const footerPageLinks = [
   { label: "Firemný fotokalendár", href: "/pre-firmy" },
 ];
 
-const footerLegalLinks = [
-  { label: "Ochrana osobných údajov", href: "/ochrana-osobnych-udajov" },
-  { label: "Obchodné podmienky", href: "/obchodne-podmienky" },
-];
-
 const contactEmail = "info@annum.sk";
 
 export function Footer() {
@@ -89,16 +84,6 @@ export function Footer() {
           </p>
 
           <div className="mt-3 flex flex-col gap-2">
-            {footerLegalLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="w-fit rounded-sm text-sm font-bold text-[#3E0F28]/65 transition hover:text-[#FC5A61] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#FC5A61]/30"
-              >
-                {link.label}
-              </Link>
-            ))}
-
             <CookieSettingsButton className="w-fit text-left text-sm font-bold text-[#3E0F28]/65 transition hover:text-[#FC5A61]" />
           </div>
         </div>

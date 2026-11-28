@@ -67,7 +67,6 @@ const orderFormDefaultValues: OrderFormValues = {
   photos: [],
   birthdays: [],
   namedays: [],
-  termsAccepted: false,
   marketingConsent: false,
   discountCode: "",
   dedications: [],
@@ -147,7 +146,6 @@ export default function OrderForm() {
     errors.email ||
     errors.phone,
   );
-  const hasTermsError = Boolean(errors.termsAccepted);
   const hasTurnstileError =
     Boolean(turnstileSiteKey) &&
     !turnstileToken &&
@@ -340,7 +338,6 @@ export default function OrderForm() {
 
         paymentMethod: values.paymentMethod,
 
-        termsAccepted: values.termsAccepted,
         marketingConsent: values.marketingConsent ?? false,
         discountCode: values.discountCode?.trim() || undefined,
       };
@@ -671,9 +668,7 @@ export default function OrderForm() {
                 });
               }}
             />
-            <div data-error-section={hasTermsError ? "true" : undefined}>
-              <FormConsentCheckbox control={form.control} className="px-4 sm:px-5" />
-            </div>
+            <FormConsentCheckbox control={form.control} className="px-4 sm:px-5" />
 
             {turnstileConfigured ? (
               <div

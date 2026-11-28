@@ -78,7 +78,6 @@ function payload(overrides: Record<string, unknown> = {}) {
     birthdays: [],
     namedays: [],
     paymentMethod: "bank_transfer",
-    termsAccepted: true,
     ...overrides,
   };
 }
