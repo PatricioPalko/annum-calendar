@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { z } from "zod";
 
-import { isStorageFolderForOrderNumber } from "@/helpers/order-code";
+import {
+  isStorageFolderForOrderNumber,
+  ORDER_CODE_PATTERN,
+} from "@/helpers/order-code";
 import { MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
 import {
   consumeRateLimit,
@@ -45,7 +48,7 @@ const uploadedPhotoSchema = z.object({
 const bodySchema = z.object({
   storageFolder: z.string().min(1),
   orderNumber: z.number().int().positive(),
-  orderCode: z.string().min(1),
+  orderCode: z.string().regex(ORDER_CODE_PATTERN),
   photos: z.array(uploadedPhotoSchema).min(MIN_PHOTOS).max(MAX_PHOTOS),
 });
 
@@ -53,6 +56,7 @@ function verifyUploadPathToken(values: {
   path: string;
   size: number;
   type: string;
+  orderCode: string;
   token: string;
 }) {
   const secret = process.env.UPLOAD_SIGNING_SECRET;
@@ -72,7 +76,7 @@ function verifyUploadPathToken(values: {
     return false;
   }
 
-  const payload = `${values.path}|${values.size}|${values.type}|${expiresAt}`;
+  const payload = `${values.path}|${values.size}|${values.type}|${values.orderCode}|${expiresAt}`;
 
   const expected = crypto
     .createHmac("sha256", secret)
@@ -166,6 +170,7 @@ export async function POST(request: Request) {
       path: photo.path,
       size: photo.size,
       type: photo.type,
+      orderCode,
       token: photo.uploadPathToken,
     });
 

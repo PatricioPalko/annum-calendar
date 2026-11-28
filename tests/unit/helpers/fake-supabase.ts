@@ -7,10 +7,18 @@
  *
  * Each terminal call applies its filters and mutation in one synchronous step,
  * which mirrors how Postgres applies a conditional UPDATE atomically per row.
+ * Inserts enforce the unique columns of `orders` like the real constraints.
  */
 type Row = Record<string, unknown>;
 
-type QueryResult<T> = { data: T; error: null } | { data: null; error: { message: string } };
+type QueryResult<T> =
+  | { data: T; error: null }
+  | { data: null; error: { message: string; code?: string } };
+
+/** Mirrors orders_order_number_key and orders_order_code_key. */
+const UNIQUE_COLUMNS: Record<string, string[]> = {
+  orders: ["order_number", "order_code"],
+};
 
 class FakeQuery {
   private operation: "select" | "insert" | "update" | "delete" = "select";
@@ -24,6 +32,7 @@ class FakeQuery {
     private readonly table: Row[],
     private readonly failWith: string | null,
     private readonly nextId: () => string,
+    private readonly uniqueColumns: string[] = [],
   ) {}
 
   select() {
@@ -109,6 +118,24 @@ class FakeQuery {
     }
 
     if (this.operation === "insert") {
+      const duplicate = this.uniqueColumns.find((column) =>
+        this.inserted.some(
+          (row) =>
+            row[column] !== undefined &&
+            this.table.some((existing) => existing[column] === row[column]),
+        ),
+      );
+
+      if (duplicate) {
+        return {
+          data: null,
+          error: {
+            message: `duplicate key value violates unique constraint "orders_${duplicate}_key"`,
+            code: "23505",
+          },
+        };
+      }
+
       const rows = this.inserted.map((row) => ({ id: this.nextId(), ...row }));
       this.table.push(...rows);
       return { data: rows.map((row) => ({ ...row })), error: null };
@@ -183,7 +210,7 @@ export function createFakeSupabase() {
       tables[table] ??= [];
       const failWith = failNextQueryWith;
       failNextQueryWith = null;
-      return new FakeQuery(tables[table]!, failWith, nextId);
+      return new FakeQuery(tables[table]!, failWith, nextId, UNIQUE_COLUMNS[table]);
     },
     storage: {
       from() {

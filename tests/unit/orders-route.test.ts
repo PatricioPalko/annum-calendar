@@ -348,3 +348,59 @@ describe("POST /api/orders (H-6)", () => {
     expect(mocks.sendAdminAlertEmail).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/orders order code (H-1)", () => {
+  it.each([
+    ["path traversal", "../../evil"],
+    ["a quote", 'evil".zip'],
+    ["diacritics", "novák-ján-2026-b1-abcd"],
+    ["more than 120 characters", "a".repeat(121)],
+  ])("rejects an order code with %s, even with a matching finalize token", async (_, orderCode) => {
+    const paths = photoPaths();
+
+    await expectRejected(
+      payload({
+        orderCode,
+        finalizeToken: createFinalizeToken({
+          storageFolder: STORAGE_FOLDER,
+          orderNumber: ORDER_NUMBER,
+          orderCode,
+          photoPaths: paths,
+          expiresAt: Math.floor(Date.now() / 1000) + 3600,
+        }),
+      }),
+      "orderCode",
+    );
+  });
+});
+
+describe("POST /api/orders retry after a lost response (H-3)", () => {
+  it("returns the stored order instead of inserting it twice", async () => {
+    const first = await createOrder(payload());
+    await flushAfterTasks();
+    mocks.resendMissingOrderEmails.mockClear();
+
+    const retry = await createOrder(payload());
+
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toEqual(await first.json());
+    expect(mocks.supabase.tables.orders).toHaveLength(1);
+    expect(mocks.afterTasks).toHaveLength(0);
+  });
+
+  it("still fails when the order number belongs to a different order", async () => {
+    mocks.supabase.tables.orders!.push({
+      id: "other-order",
+      order_number: ORDER_NUMBER,
+      order_code: "ina-objednavka-2026-b1-wxyz",
+      storage_folder: STORAGE_FOLDER,
+    });
+
+    const response = await createOrder(payload());
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ message: "Nepodarilo sa uložiť objednávku." });
+    expect(mocks.supabase.tables.orders).toHaveLength(1);
+    expect(mocks.afterTasks).toHaveLength(0);
+  });
+});

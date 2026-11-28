@@ -9,6 +9,35 @@ const calendarTypeCodes = {
 
 type CalendarType = keyof typeof calendarTypeCodes;
 
+const MAX_ORDER_CODE_NAME_PART_LENGTH = 40;
+
+/**
+ * Every order code the server creates matches this (two name parts of at
+ * most 40 characters, year, variant and suffix stay well below 120).
+ * Codes end up in file names, ZIP folders and email subjects, so anything
+ * else is rejected at the API boundary.
+ */
+export const ORDER_CODE_PATTERN = /^[a-z0-9-]{1,120}$/;
+
+export function isValidOrderCode(value: string) {
+  return ORDER_CODE_PATTERN.test(value);
+}
+
+/**
+ * File and folder name for an order in admin downloads. Order codes are
+ * validated on input; this also covers rows stored before that check.
+ */
+export function toOrderFileName(value: string) {
+  const safe = value
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 120);
+
+  return safe || "objednavka";
+}
+
 function normalizeOrderCodePart(value: string) {
   return value
     .trim()
@@ -17,7 +46,9 @@ function normalizeOrderCodePart(value: string) {
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
-    .toLowerCase();
+    .toLowerCase()
+    .slice(0, MAX_ORDER_CODE_NAME_PART_LENGTH)
+    .replace(/-$/, "");
 }
 
 function createRandomOrderSuffix(length = 4) {

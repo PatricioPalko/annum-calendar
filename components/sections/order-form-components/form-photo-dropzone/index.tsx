@@ -1,11 +1,11 @@
 "use client";
 
-import { UploadCloud, X } from "lucide-react";
+import { ImageIcon, UploadCloud, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo } from "react";
 import { useDropzone } from "react-dropzone";
 
 import { Button } from "@/components/ui/button";
+import { useImageThumbnails } from "@/helpers/use-image-thumbnails";
 import { cn } from "@/lib/utils";
 
 import { MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
@@ -29,20 +29,9 @@ export function PhotoDropzone({
   const missingFiles = Math.max(0, MIN_PHOTOS - value.length);
   const hasMinimumFiles = value.length >= MIN_PHOTOS;
 
-  const previewUrls = useMemo(
-    () =>
-      value.map((file) => ({
-        file,
-        url: URL.createObjectURL(file),
-      })),
-    [value],
-  );
-
-  useEffect(() => {
-    return () => {
-      previewUrls.forEach((preview) => URL.revokeObjectURL(preview.url));
-    };
-  }, [previewUrls]);
+  // Downscaled previews: blob URLs never reach the Next.js image optimizer, so
+  // the small copies are made in the browser (see useImageThumbnails).
+  const thumbnails = useImageThumbnails(value);
 
   const { getRootProps, getInputProps, isDragActive, fileRejections } =
     useDropzone({
@@ -116,38 +105,53 @@ export function PhotoDropzone({
         </div>
       )}
 
-      {previewUrls.length > 0 && (
+      {value.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-          {previewUrls.map(({ file, url }, index) => (
-            <div
-              key={`${file.name}-${index}`}
-              className="group relative overflow-hidden rounded-md border border-border bg-surface"
-            >
-              <Image
-                src={url}
-                alt={file.name}
-                width={300}
-                height={300}
-                unoptimized
-                className="aspect-square w-full object-cover"
-              />
+          {value.map((file, index) => {
+            const thumbnailUrl = thumbnails.get(file);
 
-              <Button
-                type="button"
-                variant="dark"
-                size="icon"
-                onClick={() => removeFile(index)}
-                className="absolute right-2 top-2 size-8 rounded-md opacity-100 transition hover:cursor-pointer sm:size-7 sm:opacity-0 sm:group-hover:opacity-100"
-                aria-label={`Odstrániť ${file.name}`}
+            return (
+              <div
+                key={`${file.name}-${index}`}
+                className="group relative overflow-hidden rounded-md border border-border bg-surface"
               >
-                <X className="size-4" />
-              </Button>
+                {thumbnailUrl ? (
+                  <Image
+                    src={thumbnailUrl}
+                    alt={file.name}
+                    width={320}
+                    height={320}
+                    unoptimized
+                    className="aspect-square w-full object-cover"
+                  />
+                ) : (
+                  <div
+                    className={cn(
+                      "flex aspect-square w-full items-center justify-center bg-soft/20",
+                      thumbnailUrl === undefined && "animate-pulse",
+                    )}
+                  >
+                    <ImageIcon className="size-6 text-primary/40" aria-hidden />
+                  </div>
+                )}
 
-              <div className="absolute inset-x-0 bottom-0 bg-black/50 px-2 py-1 text-xs font-medium text-white">
-                <p className="truncate">{file.name}</p>
+                <Button
+                  type="button"
+                  variant="dark"
+                  size="icon"
+                  onClick={() => removeFile(index)}
+                  className="absolute right-2 top-2 size-8 rounded-md opacity-100 transition hover:cursor-pointer sm:size-7 sm:opacity-0 sm:group-hover:opacity-100"
+                  aria-label={`Odstrániť ${file.name}`}
+                >
+                  <X className="size-4" />
+                </Button>
+
+                <div className="absolute inset-x-0 bottom-0 bg-black/50 px-2 py-1 text-xs font-medium text-white">
+                  <p className="truncate">{file.name}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

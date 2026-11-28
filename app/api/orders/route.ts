@@ -6,7 +6,10 @@ import {
 import { isValidCalendarDayMonth } from "@/helpers/calendar-date";
 import { getDeliveryPrice } from "@/helpers/delivery";
 import { getDiscountAmount } from "@/helpers/discount-codes";
-import { isStorageFolderForOrderNumber } from "@/helpers/order-code";
+import {
+  isStorageFolderForOrderNumber,
+  ORDER_CODE_PATTERN,
+} from "@/helpers/order-code";
 import {
   OFFLINE_PAYMENT_STATUS,
   PAYMENT_METHODS,
@@ -40,6 +43,9 @@ import {
   MIN_PHOTOS,
 } from "@/lib/order/config";
 
+/** Postgres unique_violation (order_number / order_code). */
+const UNIQUE_VIOLATION = "23505";
+
 const uploadedPhotoSchema = z.object({
   name: z.string(),
   type: z.string(),
@@ -49,7 +55,7 @@ const uploadedPhotoSchema = z.object({
 
 const orderBodySchema = z.object({
   orderNumber: z.number().int().positive(),
-  orderCode: z.string().min(1),
+  orderCode: z.string().regex(ORDER_CODE_PATTERN),
   storageFolder: z.string().min(1),
   finalizeToken: z.string().min(1),
 
@@ -310,6 +316,30 @@ export async function POST(request: Request) {
     })
     .select("id, order_code")
     .single();
+
+  if (error?.code === UNIQUE_VIOLATION) {
+    // A retry after a lost response reuses the upload, so the order number is
+    // taken already. The finalize token proves this is the same upload: answer
+    // with the stored order instead of an error (its emails are already queued).
+    const { data: existing } = await supabaseAdmin
+      .from("orders")
+      .select("id, order_code, storage_folder")
+      .eq("order_number", values.orderNumber)
+      .maybeSingle();
+
+    if (
+      existing &&
+      existing.order_code === values.orderCode &&
+      existing.storage_folder === values.storageFolder
+    ) {
+      console.warn("CREATE_ORDER_DUPLICATE_SUBMIT:", { orderId: existing.id });
+
+      return NextResponse.json({
+        orderId: existing.id,
+        orderCode: existing.order_code,
+      });
+    }
+  }
 
   if (error) {
     console.error("CREATE_ORDER_ERROR:", error);

@@ -3,6 +3,15 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 
 const BUCKET = "calendar-uploads";
 
+// A few parallel uploads keep slow mobile connections from timing out, while
+// still finishing much faster than one at a time.
+const UPLOAD_CONCURRENCY = 3;
+const UPLOAD_ATTEMPTS = 3;
+const UPLOAD_RETRY_DELAY_MS = 1000;
+// A reused upload must leave enough time to finalize before the per-file
+// tokens from /api/uploads/sign expire.
+const SESSION_REUSE_MARGIN_MS = 5 * 60 * 1000;
+
 type SignedUploadFile = {
   name: string;
   type: string;
@@ -35,6 +44,41 @@ export type FinalizedUploadedPhoto = {
   path: string;
 };
 
+/**
+ * Photos signed and uploaded for one submit attempt. Kept by the order form
+ * so a retry (e.g. after a dropped connection or a rejected order) uploads
+ * only the photos that are still missing, under the same order number.
+ */
+export type OrderPhotoUploadSession = {
+  identity: string;
+  files: File[];
+  signed: SignUploadsResponse;
+  uploaded: Array<UploadedPhoto | undefined>;
+};
+
+export type OrderPhotoUploadProgress = {
+  uploaded: number;
+  total: number;
+};
+
+export type OrderPhotoUploadErrorReason = "sign" | "upload" | "finalize";
+
+export class OrderPhotoUploadError extends Error {
+  readonly reason: OrderPhotoUploadErrorReason;
+  readonly status?: number;
+
+  constructor(
+    message: string,
+    reason: OrderPhotoUploadErrorReason,
+    status?: number,
+  ) {
+    super(message);
+    this.name = "OrderPhotoUploadError";
+    this.reason = reason;
+    this.status = status;
+  }
+}
+
 type UploadOrderPhotosParams = {
   firstName: string;
   lastName: string;
@@ -42,6 +86,9 @@ type UploadOrderPhotosParams = {
   quantity: number;
   files: File[];
   turnstileToken: string;
+  /** Holds the upload between submit attempts (a React ref works). */
+  session: { current: OrderPhotoUploadSession | null };
+  onProgress?: (progress: OrderPhotoUploadProgress) => void;
 };
 
 type UploadOrderPhotosResult = {
@@ -59,26 +106,58 @@ type FinalizeUploadsResponse = {
   expiresAt: number;
 };
 
-export async function uploadOrderPhotos({
-  firstName,
-  lastName,
-  files,
-  type,
-  quantity,
-  turnstileToken,
-}: UploadOrderPhotosParams): Promise<UploadOrderPhotosResult> {
-  const signResponse = await fetch("/api/uploads/sign", {
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** The order code is built from these, so a change needs a new upload. */
+function getSessionIdentity(params: {
+  firstName: string;
+  lastName: string;
+  type: OrderableCalendarTypes;
+  quantity: number;
+}) {
+  return JSON.stringify([
+    params.firstName,
+    params.lastName,
+    params.type,
+    params.quantity,
+  ]);
+}
+
+function canReuseSession(
+  session: OrderPhotoUploadSession,
+  identity: string,
+  files: File[],
+) {
+  return (
+    session.identity === identity &&
+    session.files.length === files.length &&
+    session.files.every((file, index) => file === files[index]) &&
+    session.signed.expiresAt * 1000 - Date.now() > SESSION_REUSE_MARGIN_MS
+  );
+}
+
+async function signUploads(params: {
+  firstName: string;
+  lastName: string;
+  type: OrderableCalendarTypes;
+  quantity: number;
+  files: File[];
+  turnstileToken: string;
+}): Promise<SignUploadsResponse> {
+  const response = await fetch("/api/uploads/sign", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      firstName,
-      lastName,
-      type,
-      quantity,
-      turnstileToken,
-      files: files.map((file) => ({
+      firstName: params.firstName,
+      lastName: params.lastName,
+      type: params.type,
+      quantity: params.quantity,
+      turnstileToken: params.turnstileToken,
+      files: params.files.map((file) => ({
         name: file.name,
         type: file.type,
         size: file.size,
@@ -86,55 +165,165 @@ export async function uploadOrderPhotos({
     }),
   });
 
-  if (!signResponse.ok) {
-    const errorText = await signResponse.text().catch(() => "");
-    console.error("SIGN_UPLOADS_ERROR:", signResponse.status, errorText);
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => "");
+    console.error("SIGN_UPLOADS_ERROR:", response.status, errorText);
 
-    throw new Error("Nepodarilo sa pripraviť upload fotiek.");
+    throw new OrderPhotoUploadError(
+      "Nepodarilo sa pripraviť upload fotiek.",
+      "sign",
+      response.status,
+    );
   }
 
-  const signedUploads = (await signResponse.json()) as SignUploadsResponse;
+  return (await response.json()) as SignUploadsResponse;
+}
 
-  const uploadedPhotos: UploadedPhoto[] = await Promise.all(
-    signedUploads.files.map(async (signedFile, index) => {
-      const file = files[index];
+/**
+ * Storage rejects a second upload to the same path. That only happens when an
+ * earlier attempt stored the file but its response was lost, so it counts as
+ * uploaded; /api/uploads/finalize still checks the object exists.
+ */
+function isAlreadyUploadedError(error: unknown) {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
 
-      if (!file) {
-        throw new Error("Chýba súbor na upload.");
+  const status = "status" in error ? error.status : undefined;
+  const statusCode = "statusCode" in error ? error.statusCode : undefined;
+
+  return status === 409 || String(statusCode) === "409";
+}
+
+async function uploadPhotoWithRetry(signedFile: SignedUploadFile, file: File) {
+  for (let attempt = 1; ; attempt++) {
+    const { error } = await supabaseBrowser.storage
+      .from(BUCKET)
+      .uploadToSignedUrl(signedFile.path, signedFile.token, file, {
+        contentType: file.type,
+      });
+
+    if (!error || isAlreadyUploadedError(error)) {
+      return;
+    }
+
+    if (attempt >= UPLOAD_ATTEMPTS) {
+      throw error;
+    }
+
+    await wait(UPLOAD_RETRY_DELAY_MS * attempt);
+  }
+}
+
+/** Uploads every photo the session has not uploaded yet. */
+async function uploadMissingPhotos(
+  session: OrderPhotoUploadSession,
+  onProgress?: (progress: OrderPhotoUploadProgress) => void,
+) {
+  const total = session.files.length;
+  const countUploaded = () => session.uploaded.filter(Boolean).length;
+  const pending = session.files
+    .map((_, index) => index)
+    .filter((index) => !session.uploaded[index]);
+  let failedCount = 0;
+
+  onProgress?.({ uploaded: countUploaded(), total });
+
+  const worker = async () => {
+    for (
+      let index = pending.shift();
+      index !== undefined;
+      index = pending.shift()
+    ) {
+      const file = session.files[index];
+      const signedFile = session.signed.files[index];
+
+      if (!file || !signedFile) {
+        failedCount += 1;
+        continue;
       }
 
-      const { error } = await supabaseBrowser.storage
-        .from(BUCKET)
-        .uploadToSignedUrl(signedFile.path, signedFile.token, file, {
-          contentType: file.type,
-        });
-
-      if (error) {
-        console.error("PHOTO_UPLOAD_ERROR:", error);
-
-        throw new Error(`Nepodarilo sa nahrať fotku: ${file.name}`);
+      try {
+        await uploadPhotoWithRetry(signedFile, file);
+      } catch (error) {
+        // Keep uploading the rest, so a retry has less left to do.
+        console.error("PHOTO_UPLOAD_ERROR:", { index, error });
+        failedCount += 1;
+        continue;
       }
 
-      return {
+      session.uploaded[index] = {
         name: file.name,
         type: file.type,
         size: file.size,
         path: signedFile.path,
         uploadPathToken: signedFile.uploadPathToken,
       };
-    }),
+      onProgress?.({ uploaded: countUploaded(), total });
+    }
+  };
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(UPLOAD_CONCURRENCY, pending.length) },
+      worker,
+    ),
   );
 
+  if (failedCount > 0) {
+    throw new OrderPhotoUploadError(
+      `Nepodarilo sa nahrať ${failedCount} z ${total} fotiek.`,
+      "upload",
+    );
+  }
+}
+
+export async function uploadOrderPhotos({
+  firstName,
+  lastName,
+  files,
+  type,
+  quantity,
+  turnstileToken,
+  session: sessionRef,
+  onProgress,
+}: UploadOrderPhotosParams): Promise<UploadOrderPhotosResult> {
+  const identity = getSessionIdentity({ firstName, lastName, type, quantity });
+  let session = sessionRef.current;
+
+  if (!session || !canReuseSession(session, identity, files)) {
+    const signed = await signUploads({
+      firstName,
+      lastName,
+      type,
+      quantity,
+      files,
+      turnstileToken,
+    });
+
+    session = {
+      identity,
+      files: [...files],
+      signed,
+      uploaded: files.map(() => undefined),
+    };
+    sessionRef.current = session;
+  }
+
+  await uploadMissingPhotos(session, onProgress);
+
   const finalized = await finalizeUploadedPhotos({
-    storageFolder: signedUploads.storageFolder,
-    orderNumber: signedUploads.orderNumber,
-    orderCode: signedUploads.orderCode,
-    photos: uploadedPhotos,
+    storageFolder: session.signed.storageFolder,
+    orderNumber: session.signed.orderNumber,
+    orderCode: session.signed.orderCode,
+    photos: session.uploaded.filter(
+      (photo): photo is UploadedPhoto => photo !== undefined,
+    ),
   });
 
   return {
-    orderNumber: signedUploads.orderNumber,
-    orderCode: signedUploads.orderCode,
+    orderNumber: session.signed.orderNumber,
+    orderCode: session.signed.orderCode,
     storageFolder: finalized.storageFolder,
     photos: finalized.photos,
     finalizeToken: finalized.finalizeToken,
@@ -164,7 +353,11 @@ export async function finalizeUploadedPhotos(params: {
     const errorText = await response.text().catch(() => "");
     console.error("FINALIZE_UPLOADS_ERROR:", response.status, errorText);
 
-    throw new Error("Nepodarilo sa overiť fotky po nahratí.");
+    throw new OrderPhotoUploadError(
+      "Nepodarilo sa overiť fotky po nahratí.",
+      "finalize",
+      response.status,
+    );
   }
 
   return (await response.json()) as FinalizeUploadsResponse;

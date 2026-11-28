@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 
+import { toOrderFileName } from "@/helpers/order-code";
 import { isFulfillablePaymentStatus } from "@/helpers/payment-method";
 import { isAdminEmail, isAdminMutationOriginAllowed } from "@/lib/auth/admin";
 import { buildOrderExportData } from "@/lib/order-export";
@@ -129,7 +130,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   }
 
   const photos = (order.photos ?? []) as UploadedPhoto[];
-  const orderCode = order.order_code ?? order.id;
+  const fileName = toOrderFileName(order.order_code ?? order.id);
 
   const zip = new JSZip();
   const photosFolder = zip.folder("photos");
@@ -220,7 +221,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   return new Response(body, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="${orderCode}.zip"`,
+      "Content-Disposition": `attachment; filename="${fileName}.zip"`,
     },
   });
 }

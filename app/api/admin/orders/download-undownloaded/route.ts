@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 
+import { toOrderFileName } from "@/helpers/order-code";
 import { OFFLINE_PAYMENT_STATUS } from "@/helpers/payment-method";
 import { isAdminEmail, isAdminMutationOriginAllowed } from "@/lib/auth/admin";
 import { buildOrderExportData } from "@/lib/order-export";
@@ -101,8 +102,7 @@ export async function GET(request: Request) {
   const successfullyExportedOrderIds: string[] = [];
 
   for (const order of orders) {
-    const orderCode = order.order_code ?? order.id;
-    const orderFolder = zip.folder(orderCode);
+    const orderFolder = zip.folder(toOrderFileName(order.order_code ?? order.id));
 
     if (!orderFolder) {
       continue;

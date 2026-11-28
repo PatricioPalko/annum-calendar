@@ -25,7 +25,12 @@ import {
   saveOrderFormDraft,
 } from "@/lib/order-from-draft";
 import { OrderFormValues, orderSchema } from "@/lib/schema";
-import { uploadOrderPhotos } from "@/lib/upload-order-photos";
+import {
+  OrderPhotoUploadError,
+  uploadOrderPhotos,
+  type OrderPhotoUploadProgress,
+  type OrderPhotoUploadSession,
+} from "@/lib/upload-order-photos";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -71,11 +76,21 @@ const orderFormDefaultValues: OrderFormValues = {
 
 import { MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
 
+const SUBMIT_ERROR_MESSAGE =
+  "Objednávku sa nepodarilo odoslať. Skúste to prosím znova alebo nás kontaktujte.";
+const PHOTO_UPLOAD_ERROR_MESSAGE =
+  "Niektoré fotky sa nepodarilo nahrať. Skontrolujte pripojenie na internet a objednávku odošlite znova. Už nahraté fotky sa nebudú nahrávať znova.";
+
 export default function OrderForm() {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const turnstileRef = useRef<TurnstileWidgetHandle>(null);
+  // Keeps signed and uploaded photos between submit attempts, so a retry
+  // uploads only what is missing and keeps the same order number.
+  const photoUploadSessionRef = useRef<OrderPhotoUploadSession | null>(null);
+  const [uploadProgress, setUploadProgress] =
+    useState<OrderPhotoUploadProgress | null>(null);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
   function resetTurnstile() {
@@ -99,6 +114,13 @@ export default function OrderForm() {
   const selectedPhotosQuantity = form.watch("photos")?.length ?? 0;
   const selectedPaymentMethod = form.watch("paymentMethod");
   const isSubmitting = form.formState.isSubmitting;
+  const isUploadingPhotos =
+    isSubmitting &&
+    uploadProgress !== null &&
+    uploadProgress.uploaded < uploadProgress.total;
+  const submittingLabel = isUploadingPhotos
+    ? `Nahrávam fotky ${uploadProgress.uploaded}/${uploadProgress.total}`
+    : "Dokončujem...";
 
   const [discountCodeTouched, setDiscountCodeTouched] = useState(false);
 
@@ -245,6 +267,7 @@ export default function OrderForm() {
   }, [submitError]);
 
   function resetOrderFormState() {
+    photoUploadSessionRef.current = null;
     clearOrderFormDraft();
     form.reset(orderFormDefaultValues);
     resetTurnstile();
@@ -283,6 +306,8 @@ export default function OrderForm() {
         type: values.types,
         quantity,
         turnstileToken,
+        session: photoUploadSessionRef,
+        onProgress: setUploadProgress,
       });
 
       const payload = {
@@ -353,8 +378,12 @@ export default function OrderForm() {
 
       resetTurnstile();
       setSubmitError(
-        "Objednávku sa nepodarilo odoslať. Skúste to prosím znova alebo nás kontaktujte.",
+        error instanceof OrderPhotoUploadError && error.reason === "upload"
+          ? PHOTO_UPLOAD_ERROR_MESSAGE
+          : SUBMIT_ERROR_MESSAGE,
       );
+    } finally {
+      setUploadProgress(null);
     }
   }
 
@@ -688,12 +717,18 @@ export default function OrderForm() {
                 {form.formState.isSubmitting ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Dokončujem...
+                    {submittingLabel}
                   </>
                 ) : (
                   "Dokončiť objednávku"
                 )}
               </Button>
+
+              {isUploadingPhotos && (
+                <p className="mt-2 text-center text-xs font-semibold text-[#3E0F28]/70">
+                  Nezatvárajte stránku, kým sa fotky nenahrajú.
+                </p>
+              )}
             </div>
             {hasSubmitError && (
               <p
@@ -709,6 +744,10 @@ export default function OrderForm() {
         </aside>
       </form>
 
+      <p className="sr-only" aria-live="polite">
+        {isSubmitting ? submittingLabel : ""}
+      </p>
+
       <OrderFormMobileBar
         type={selectedCalendarType}
         quantityOption={selectedQuantityOption}
@@ -716,6 +755,7 @@ export default function OrderForm() {
         discountCode={discountCode}
         isSubmitting={isSubmitting}
         submitDisabled={!canSubmitWithTurnstile}
+        uploadProgress={isUploadingPhotos ? uploadProgress : null}
       />
     </div>
   );

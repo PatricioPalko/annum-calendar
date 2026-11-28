@@ -104,10 +104,13 @@ function normalizeFileName(fileName: string) {
     .toLowerCase();
 }
 
+// The order code is signed with every path, so /api/uploads/finalize only
+// accepts the code this route created for the upload.
 function createUploadPathToken(values: {
   path: string;
   size: number;
   type: string;
+  orderCode: string;
   expiresAt: number;
 }) {
   const secret = process.env.UPLOAD_SIGNING_SECRET;
@@ -116,7 +119,7 @@ function createUploadPathToken(values: {
     throw new Error("Missing UPLOAD_SIGNING_SECRET");
   }
 
-  const payload = `${values.path}|${values.size}|${values.type}|${values.expiresAt}`;
+  const payload = `${values.path}|${values.size}|${values.type}|${values.orderCode}|${values.expiresAt}`;
 
   const signature = crypto
     .createHmac("sha256", secret)
@@ -256,6 +259,7 @@ export async function POST(request: Request) {
         path,
         size: file.size,
         type: file.type,
+        orderCode,
         expiresAt,
       });
 
