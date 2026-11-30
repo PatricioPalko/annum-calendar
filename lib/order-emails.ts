@@ -323,10 +323,10 @@ function renderSignature() {
   const safeEmail = escapeHtml(CONTACT_EMAIL);
 
   return `
-    <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #EAD6DE;">
+    <div style="margin-top: 28px; padding-top: 20px;">
       <p style="margin: 0 0 16px;">Ďakujeme,</p>
       <a href="${SITE_URL}" style="display: inline-block; text-decoration: none;">
-        <img src="${logoUrl}" width="200" height="45" alt="Annum" style="display: block; width: 200px; max-width: 100%; height: auto; border: 0;" />
+        <img src="${logoUrl}" width="150" height="34" alt="Annum" style="display: block; width: 150px; max-width: 100%; height: auto; border: 0;" />
       </a>
       <p style="margin: 12px 0 0; font-size: 14px;">
         <a href="${SITE_URL}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeWeb}</a><br />

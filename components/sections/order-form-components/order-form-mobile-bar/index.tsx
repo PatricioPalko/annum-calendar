@@ -60,7 +60,7 @@ export function OrderFormMobileBar({
           <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FC5A61]">
             Celkom
           </p>
-          <p className="truncate font-heading text-lg font-extrabold text-[#3E0F28] sm:text-xl">
+          <p className="truncate font-body text-lg font-bold text-[#3E0F28] sm:text-xl">
             {totalPrice !== null ? (
               <PriceWithVat
                 value={totalPrice}
