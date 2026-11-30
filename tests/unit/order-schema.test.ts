@@ -14,7 +14,6 @@ const formValues = {
   photos: Array.from({ length: 14 }, () => photo),
   birthdays: [],
   namedays: [],
-  dedications: [],
 };
 
 describe("order form schema", () => {

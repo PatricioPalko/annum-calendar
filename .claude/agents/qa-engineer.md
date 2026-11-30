@@ -31,7 +31,7 @@ Prevent regressions in the flows that move money, photos and personal data. Turn
 2. For E2E or anything needing a new runner or library (e.g. Playwright), produce a proposal listing the exact devDependencies and scripts. **Do not install or edit `package.json`** without explicit approval.
 3. For the change or flow under test, enumerate:
    - happy path;
-   - validation boundaries (min/max photos 14/52, quantity 1/200, dedication count = quantity, birthday dates, Slovak phone format, payment method required, pickup only);
+   - validation boundaries (min/max photos 14/52, quantity 1/200, Basic and Premium only, birthday dates, Slovak phone format, payment method required, pickup only);
    - concurrency (double submit, email retry running while the order route's `after()` sends);
    - replay (cron retries, reused tokens);
    - expiry (finalize token 10 min, payment token 90 days, upload token 1 h);

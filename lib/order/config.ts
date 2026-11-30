@@ -2,6 +2,8 @@ export const MIN_PHOTOS = 14;
 export const MAX_PHOTOS = 52;
 export const MAX_BIRTHDAY_NAME_LENGTH = 15;
 
+// Memory set is no longer sold; its label and prices stay for older orders
+// shown in the admin.
 export const MEMORY_SET_PRICE = 49;
 
 export const MEMORY_SET_UNIT_PRICE_FROM_3 = 45;
@@ -16,20 +18,13 @@ export const MEMORY_SET_PACK_PRICES = {
 
 export const MEMORY_SET_LABEL = "Memory set";
 
-export const MAX_DEDICATION_LENGTH = 200;
-
-export const MEMORY_SET_FEATURES = [
-  "Darčekovo zabalené, vhodné na darovanie",
-  "Osobné venovanie na samostatnom papieri",
-] as const;
-
 export const ORDER_SHARED_INCLUSIONS = [
   "Personalizovaný fotokalendár vo formáte A3 s kovovou väzbou čiernej farby",
   "13 strán (titulná strana + 12 mesiacov)",
   "Vaše fotky rozložené do 12 mesiacov (min. 14, odporúčame 30+)",
   "Príprava, tlač a pekné zabalenie v cene",
   "Osobný odber v Košiciach zdarma",
-  "Darčekovo zabalené, vhodné na darovanie",
+  "Vhodné ako vianočný darček",
 ] as const;
 
 export const BASIC_PRICING_FEATURES = [
@@ -43,9 +38,4 @@ export const PREMIUM_PRICING_FEATURES = [
   "Vybrané meniny zvýraznené v kalendári",
   "Vybrané narodeniny s menom pri dátume",
   "Dátumy jednoducho zadáte v objednávke",
-] as const;
-
-export const MEMORY_SET_PRICING_FEATURES = [
-  "Všetko z balíka Premium",
-  ...MEMORY_SET_FEATURES,
 ] as const;

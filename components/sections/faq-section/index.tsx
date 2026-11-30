@@ -15,7 +15,7 @@ const faqSections = [
     items: [
       {
         question: "Čo je fotokalendár Annum?",
-        answer: `Je to personalizovaný A3 nástenný kalendár z vašich fotiek. Má 13 strán, kovovú väzbu a pripravíme ho za vás, bez grafického editora. Nahrať môžete ${MIN_PHOTOS} až ${MAX_PHOTOS} fotiek. Vybrať si môžete Basic, Premium s meninami a narodeninami alebo Memory set.`,
+        answer: `Je to personalizovaný A3 nástenný kalendár z vašich fotiek. Má 13 strán, kovovú väzbu a pripravíme ho za vás, bez grafického editora. Nahrať môžete ${MIN_PHOTOS} až ${MAX_PHOTOS} fotiek. Vybrať si môžete Basic alebo Premium s meninami a narodeninami.`,
       },
       {
         question: "Je Annum vhodné aj ako darček?",

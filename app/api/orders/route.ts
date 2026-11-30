@@ -2,6 +2,7 @@ import {
   CUSTOM_QUANTITY_VALUE,
   getCalendarPrice,
   getQuantityOptionFromQuantity,
+  orderableCalendarTypesValues,
 } from "@/app/types/types";
 import { isValidCalendarDayMonth } from "@/helpers/calendar-date";
 import { getDeliveryPrice } from "@/helpers/delivery";
@@ -33,14 +34,12 @@ import { after, NextResponse } from "next/server";
 import { z } from "zod";
 
 import {
-  optionalDedicationSchema,
   optionalDiscountCodeSchema,
   optionalNoteSchema,
 } from "@/lib/schema";
 import {
   MAX_BIRTHDAY_NAME_LENGTH,
   MAX_PHOTOS,
-  MEMORY_SET_LABEL,
   MIN_PHOTOS,
 } from "@/lib/order/config";
 
@@ -72,7 +71,8 @@ const orderBodySchema = z.object({
     }),
   note: optionalNoteSchema,
 
-  type: z.enum(["basic", "premium", "memory"]),
+  // Memory set is no longer sold; older clients that still send it get 400.
+  type: z.enum(orderableCalendarTypesValues),
   quantity: z.number().int().min(1).max(200),
 
   photos: z.array(uploadedPhotoSchema).min(MIN_PHOTOS).max(MAX_PHOTOS),
@@ -100,7 +100,6 @@ const orderBodySchema = z.object({
   marketingConsent: z.boolean().optional(),
   discountCode: optionalDiscountCodeSchema,
 
-  dedications: z.array(optionalDedicationSchema).optional(),
 });
 
 export async function POST(request: Request) {
@@ -204,48 +203,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const hasPremiumFeatures =
-    values.type === "premium" || values.type === "memory";
+  const hasPremiumFeatures = values.type === "premium";
   const birthdays = hasPremiumFeatures ? values.birthdays : [];
   const namedays = hasPremiumFeatures ? values.namedays : [];
-
-  if (
-    values.dedications?.some((entry) => entry.trim().length > 0) &&
-    values.type !== "memory"
-  ) {
-    return NextResponse.json(
-      {
-        message: "Invalid order payload",
-        errors: {
-          fieldErrors: {
-            dedications: [
-              `Venovanie je možné zadať len pri ${MEMORY_SET_LABEL}.`,
-            ],
-          },
-        },
-      },
-      { status: 400 },
-    );
-  }
-
-  const dedications =
-    values.type === "memory"
-      ? (values.dedications ?? []).map((entry) => entry.trim())
-      : [];
-
-  if (values.type === "memory" && dedications.length !== values.quantity) {
-    return NextResponse.json(
-      {
-        message: "Invalid order payload",
-        errors: {
-          fieldErrors: {
-            dedications: ["Počet venovaní musí zodpovedať počtu kalendárov."],
-          },
-        },
-      },
-      { status: 400 },
-    );
-  }
 
   const quantityOption = getQuantityOptionFromQuantity(values.quantity);
 
@@ -304,10 +264,6 @@ export async function POST(request: Request) {
       photos: values.photos,
       birthdays,
       namedays,
-
-      memory_set_enabled: values.type === "memory",
-      dedications,
-      dedication: dedications.find((entry) => entry.length > 0) ?? null,
 
       delivery_method: "pickup",
       delivery_price: deliveryPrice,

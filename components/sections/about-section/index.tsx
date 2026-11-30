@@ -9,7 +9,7 @@ const steps = [
     icon: CalendarCheck,
     title: "Poviete nám, aký kalendár pripravíme",
     description:
-      "Zvolíte variant. Pri Premium a Memory set doplníte meniny alebo narodeniny, ktoré majú v kalendári vyniknúť.",
+      "Zvolíte variant. Pri Premium doplníte meniny alebo narodeniny, ktoré majú v kalendári vyniknúť.",
   },
   {
     icon: Images,

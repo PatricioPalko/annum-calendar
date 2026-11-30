@@ -1,9 +1,8 @@
 "use client";
 import {
   hasPremiumCalendarFeatures,
-  isMemoryCalendarType,
   orderableCalendarTypes,
-  resolveQuantity,
+  orderableCalendarTypesValues,
 } from "@/app/types/types";
 import {
   TurnstileWidget,
@@ -45,10 +44,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Controller, type Resolver, useForm } from "react-hook-form";
+import { Controller, useForm, type Resolver } from "react-hook-form";
 import { BirthdaysFieldArray } from "../order-form-components/form-birthdays";
 import { FormConsentCheckbox } from "../order-form-components/form-consent-checkbox";
-import { FormDedication } from "../order-form-components/form-dedication";
 import { FormDeliveryMethod } from "../order-form-components/form-delivery-method";
 import { FormInput } from "../order-form-components/form-input";
 import { NamedaysFieldArray } from "../order-form-components/form-namedays";
@@ -79,7 +77,6 @@ const orderFormDefaultValues: OrderFormValues = {
   namedays: [],
   marketingConsent: false,
   discountCode: "",
-  dedications: [],
   paymentMethod: undefined,
 };
 
@@ -162,7 +159,6 @@ export default function OrderForm() {
   const errors = form.formState.errors;
 
   const hasPhotoError = Boolean(errors.photos);
-  const hasDedicationError = Boolean(errors.dedications);
   const hasQuantityError = Boolean(
     errors.quantityOption || errors.customQuantity,
   );
@@ -185,7 +181,6 @@ export default function OrderForm() {
   /* eslint-enable react-hooks/incompatible-library */
   const formErrors = form.formState.errors;
   const hasPremiumFeatures = hasPremiumCalendarFeatures(selectedCalendarType);
-  const isMemoryType = isMemoryCalendarType(selectedCalendarType);
 
   const { steps: stepCompletion, activeStep } = useMemo(
     () => getOrderFormStepCompletion(watchedFormValues, formErrors),
@@ -193,12 +188,7 @@ export default function OrderForm() {
   );
 
   const totalSteps = getOrderFormStepCount(selectedCalendarType);
-  const dedicationQuantity =
-    resolveQuantity({
-      quantityOption: selectedQuantityOption,
-      customQuantity,
-    }) ?? 1;
-  const deliveryStepNumber = isMemoryType ? 7 : hasPremiumFeatures ? 6 : 4;
+  const deliveryStepNumber = hasPremiumFeatures ? 6 : 4;
   const contactStepNumber = deliveryStepNumber + 1;
   const noteStepNumber = contactStepNumber + 1;
 
@@ -238,13 +228,15 @@ export default function OrderForm() {
       return;
     }
 
+    // Drafts can hold a variant that is no longer sold (Business, Memory set).
+    const draftType = orderableCalendarTypesValues.find(
+      (type) => type === (draft as { types?: string }).types,
+    );
+
     form.reset({
       ...orderFormDefaultValues,
       ...draft,
-      types:
-        (draft as { types?: string }).types === "business"
-          ? "premium"
-          : (draft.types ?? orderFormDefaultValues.types),
+      types: draftType ?? orderFormDefaultValues.types,
       photos: [],
     });
 
@@ -290,39 +282,7 @@ export default function OrderForm() {
       shouldDirty: true,
       shouldValidate: true,
     });
-    form.setValue("dedications", [], {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
   }, [hasPremiumFeatures, form]);
-
-  useEffect(() => {
-    if (!isMemoryType) {
-      form.setValue("dedications", [], {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-      return;
-    }
-
-    const current = form.getValues("dedications") ?? [];
-
-    if (current.length === dedicationQuantity) {
-      return;
-    }
-
-    form.setValue(
-      "dedications",
-      Array.from(
-        { length: dedicationQuantity },
-        (_, index) => current[index] ?? "",
-      ),
-      {
-        shouldDirty: true,
-        shouldValidate: true,
-      },
-    );
-  }, [isMemoryType, dedicationQuantity, form]);
 
   useEffect(() => {
     if (!submitError) {
@@ -391,11 +351,6 @@ export default function OrderForm() {
         email: values.email,
         phone: values.phone,
         note: values.note?.trim() || undefined,
-
-        dedications:
-          values.types === "memory"
-            ? values.dedications.map((entry) => (entry ?? "").trim())
-            : undefined,
 
         type: values.types,
         quantity,
@@ -538,34 +493,11 @@ export default function OrderForm() {
             </OrderSection>
           </div>
 
-          {isMemoryType && (
-            <div data-error-section={hasDedicationError ? "true" : undefined}>
-              <OrderSection
-                stepNumber={4}
-                totalSteps={totalSteps}
-                title="Venovanie"
-                description={
-                  dedicationQuantity > 1
-                    ? `Voliteľné — pre každý z ${dedicationQuantity} kalendárov môžete zadať vlastné venovanie.`
-                    : "Voliteľné — ak chcete kalendár niekomu venovať, napíšte text priamo do kalendára."
-                }
-                isComplete={stepCompletion.dedication}
-                isActive={activeStep === "dedication"}
-                isOptional
-              >
-                <FormDedication
-                  control={form.control}
-                  quantity={dedicationQuantity}
-                />
-              </OrderSection>
-            </div>
-          )}
-
           {hasPremiumFeatures && (
             <>
               <div data-error-section={hasBirthdayError ? "true" : undefined}>
                 <OrderSection
-                  stepNumber={isMemoryType ? 5 : 4}
+                  stepNumber={4}
                   totalSteps={totalSteps}
                   title="Narodeniny"
                   description="Voliteľné — doplňte narodeniny, ktoré chcete v kalendári zvýrazniť."
@@ -581,7 +513,7 @@ export default function OrderForm() {
               </div>
 
               <OrderSection
-                stepNumber={isMemoryType ? 6 : 5}
+                stepNumber={5}
                 totalSteps={totalSteps}
                 title="Meniny"
                 description="Voliteľné — vyberte mená, ktorých meniny chcete v kalendári."
@@ -671,8 +603,8 @@ export default function OrderForm() {
             <FormTextarea
               control={form.control}
               name="note"
-              label="Poznámka k objednávke"
-              placeholder="Napríklad špeciálne prianie pri príprave kalendára…"
+              label="Napíšte poznámku k objednávke"
+              placeholder="Poznámka k objednávke"
             />
 
             <Button

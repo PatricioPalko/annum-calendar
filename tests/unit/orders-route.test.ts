@@ -110,7 +110,7 @@ async function expectRejected(body: unknown, field: string) {
   expect(mocks.afterTasks).toHaveLength(0);
 }
 
-function expectedTotal(type: "basic" | "premium" | "memory", quantity: 1 | 3 | 5, code?: string) {
+function expectedTotal(type: "basic" | "premium", quantity: 1 | 3 | 5, code?: string) {
   const goods = getCalendarPrice({ type, quantityOption: quantity }).totalPrice;
   const discounted = getDiscountAmount(goods, findDiscountCode(code)).finalPrice;
 
@@ -284,23 +284,16 @@ describe("POST /api/orders (H-6)", () => {
     await expectRejected(payload(withPhotos(photoPaths(13))), "photos");
   });
 
-  it("rejects dedications on a non-Memory order", async () => {
-    await expectRejected(payload({ dedications: ["Pre babku"] }), "dedications");
+  it("rejects a Memory set order, which is no longer sold", async () => {
+    await expectRejected(payload({ type: "memory", quantity: 3, dedications: ["A", "", "C"] }), "type");
   });
 
-  it("rejects a Memory order whose dedication count differs from the quantity", async () => {
-    await expectRejected(payload({ type: "memory", quantity: 3, dedications: ["A", "B"] }), "dedications");
-  });
-
-  it("accepts a Memory order with one dedication per calendar", async () => {
-    const response = await createOrder(payload({ type: "memory", quantity: 3, dedications: ["A", "", "C"] }));
+  it("ignores dedications sent by an outdated client", async () => {
+    const response = await createOrder(payload({ type: "premium", dedications: ["Pre babku"] }));
 
     expect(response.status).toBe(200);
-    expect(mocks.supabase.tables.orders![0]).toMatchObject({
-      memory_set_enabled: true,
-      dedications: ["A", "", "C"],
-      total_price: expectedTotal("memory", 3),
-    });
+    expect(mocks.supabase.tables.orders![0]).not.toHaveProperty("dedications");
+    expect(mocks.supabase.tables.orders![0]).not.toHaveProperty("memory_set_enabled");
   });
 
   it("returns 429 when rate limited, before touching the database", async () => {

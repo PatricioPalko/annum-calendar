@@ -12,7 +12,7 @@ export const revalidate = 600;
 export const metadata: Metadata = createPageMetadata({
   title: "Objednať fotokalendár",
   description:
-    "Objednajte personalizovaný A3 fotokalendár z vlastných fotiek. Vyberte Basic, Premium alebo Memory set, nahrajte fotky a dokončite objednávku online.",
+    "Objednajte personalizovaný A3 fotokalendár z vlastných fotiek. Vyberte Basic alebo Premium, nahrajte fotky a dokončite objednávku online.",
   path: "/objednavka",
 });
 
@@ -45,7 +45,7 @@ export default function KalendarPage() {
               >
                 Objednajte personalizovaný A3 fotokalendár z vlastných fotiek.
                 Vyberte variant, nahrajte fotky a zvoľte platbu. Pri Premium
-                a Memory set doplníte aj dôležité dátumy.
+                doplníte aj dôležité dátumy.
               </Text>
             </div>
 

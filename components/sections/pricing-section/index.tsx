@@ -10,14 +10,12 @@ import {
 } from "@/components/ui/recommended-badge";
 import {
   BASIC_PRICING_FEATURES,
-  MEMORY_SET_PRICING_FEATURES,
   PREMIUM_PRICING_FEATURES,
 } from "@/lib/order/config";
 import { Heading, SectionLabel, Text } from "@/components/ui/typography";
 
 const basicPlan = calendarTypes.find((plan) => plan.value === "basic")!;
 const premiumPlan = calendarTypes.find((plan) => plan.value === "premium")!;
-const memoryPlan = calendarTypes.find((plan) => plan.value === "memory")!;
 
 const productPlans = [
   {
@@ -31,13 +29,6 @@ const productPlans = [
     plan: premiumPlan,
     subtitle: "Spomienky s dôležitými dátumami",
     features: [...PREMIUM_PRICING_FEATURES],
-    buttonLabel: "Vytvoriť spomienky",
-    href: "/objednavka",
-  },
-  {
-    plan: memoryPlan,
-    subtitle: "Premium kalendár s kolážou a venovaním",
-    features: [...MEMORY_SET_PRICING_FEATURES],
     buttonLabel: "Vytvoriť spomienky",
     href: "/objednavka",
   },
@@ -61,7 +52,7 @@ export function PricingSection() {
         </Text>
       </div>
 
-      <div className="grid py-4 md:grid-cols-3">
+      <div className="mx-auto grid w-full max-w-4xl py-4 md:grid-cols-2">
         {productPlans.map(({ plan, subtitle, features, buttonLabel, href }) => {
           const isPremium = plan.value === "premium";
           const lowestUnitPrice = getLowestUnitPrice(plan);
@@ -124,8 +115,7 @@ export function PricingSection() {
                 {features.map((feature) => {
                   const useCheckMarker =
                     plan.value === "basic" ||
-                    feature === "Všetko z balíka Basic" ||
-                    feature === "Všetko z balíka Premium";
+                    feature === "Všetko z balíka Basic";
 
                   return (
                   <li key={feature} className="flex items-start gap-3">

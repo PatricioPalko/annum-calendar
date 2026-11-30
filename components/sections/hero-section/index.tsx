@@ -7,7 +7,7 @@ import { Heading, SectionLabel, Text } from "@/components/ui/typography";
 
 const heroHighlights = [
   "Bez zložitého editora",
-  "Darčekovo zabalené",
+  "Vhodné ako vianočný darček",
 ] as const;
 
 export function HeroSection() {

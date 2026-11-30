@@ -20,12 +20,11 @@ describe("getDeliveryWaveForDate (H-6)", () => {
     ["2026-10-01T10:00:00Z", "batch-2026-october"],
     ["2026-10-31T22:59:59Z", "batch-2026-october"], // 23:59:59 on 31 Oct in Bratislava
     ["2026-10-31T23:00:00Z", "batch-2026-november"], // 00:00 on 1 Nov in Bratislava
-    ["2026-11-30T22:59:59Z", "batch-2026-november"],
-    ["2026-11-30T23:00:00Z", "batch-2026-december"],
-    ["2026-12-13T22:59:59Z", "batch-2026-december"],
+    ["2026-11-30T23:00:00Z", "batch-2026-november"], // the Christmas batch since 1 Dec
+    ["2026-12-13T22:59:59Z", "batch-2026-november"], // 23:59:59 on 13 Dec in Bratislava
     ["2026-12-13T23:00:00Z", "batch-2027-january"],
-    ["2027-01-10T22:59:59Z", "batch-2027-january"],
-    ["2027-01-10T23:00:00Z", "standard"],
+    ["2026-12-27T22:59:59Z", "batch-2027-january"],
+    ["2026-12-27T23:00:00Z", "standard"],
   ])("%s belongs to %s", (isoUtc, expected) => {
     expect(waveAt(isoUtc)).toBe(expected);
   });
@@ -39,10 +38,25 @@ describe("getDeliveryWaveForDate (H-6)", () => {
   it("lists only waves whose deadline has not passed", () => {
     expect(getUpcomingDeliveryWaves(new Date("2026-11-15T12:00:00Z")).map((wave) => wave.key)).toEqual([
       "batch-2026-november",
-      "batch-2026-december",
       "batch-2027-january",
     ]);
     expect(getUpcomingDeliveryWaves(new Date("2027-02-01T12:00:00Z"))).toEqual([]);
+  });
+
+  it("offers the Christmas batch until 13 Dec, ready by 18 Dec, then January until 27 Dec, ready by 10 Jan", () => {
+    const christmas = getDeliveryWaveForDate(new Date("2026-12-01T12:00:00Z"));
+    const january = getDeliveryWaveForDate(new Date("2026-12-20T12:00:00Z"));
+
+    expect(christmas).toMatchObject({
+      customerHeadline: "Vianočná várka",
+      orderDeadline: "2026-12-13",
+      estimatedDeliveryBy: "2026-12-18",
+    });
+    expect(january).toMatchObject({
+      customerHeadline: "Januárová várka",
+      orderDeadline: "2026-12-27",
+      estimatedDeliveryBy: "2027-01-10",
+    });
   });
 
   it("resolves stored keys, including unknown ones", () => {

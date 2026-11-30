@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { z } from "zod";
 
+import { orderableCalendarTypesValues } from "@/app/types/types";
 import { createOrderCode, createStorageFolder } from "@/helpers/order-code";
 import { MAX_PHOTOS } from "@/lib/order/config";
 import {
@@ -30,7 +31,7 @@ const bodySchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
 
-  type: z.enum(["basic", "premium", "memory"]),
+  type: z.enum(orderableCalendarTypesValues),
   quantity: z.number().int().min(1).max(200),
 
   turnstileToken: z.string().min(1),

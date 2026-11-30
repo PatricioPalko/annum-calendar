@@ -41,8 +41,8 @@ Auth tests must make the guard under test the **only** reason to reject (e.g. a 
 
 | Area | Must assert |
 | --- | --- |
-| Pricing | `getCalendarPrice` × variants × quantities {1,2,3,4,5,6,10,200}, codes {none, ANNUM20}, retired codes rejected. Plus a property test that `Math.round(total*100)` equals the cents of the `numeric(10,2)`-rounded total for all 1 200 pickup combinations. |
-| `POST /api/orders` | Rejects a tampered photo path, a foreign storage folder, a bad finalize token, a missing or unknown payment method, dedications on non-Memory orders, and a dedication count ≠ quantity. Accepts the canonical payload, inserting `offline` + `payment_method` + `pickup` with the server-computed total, and queues the order emails in `after()`. |
+| Pricing | `getCalendarPrice` × variants × quantities {1,2,3,4,5,6,10,200}, codes {none, ANNUM20}, retired codes rejected. Plus a property test that `Math.round(total*100)` equals the cents of the `numeric(10,2)`-rounded total for all 800 orderable combinations (Basic and Premium). |
+| `POST /api/orders` | Rejects a tampered photo path, a foreign storage folder, a bad finalize token, a missing or unknown payment method, and a Memory set order (no longer sold). Accepts the canonical payload, inserting `offline` + `payment_method` + `pickup` with the server-computed total, and queues the order emails in `after()`. |
 | Order emails | Bank transfer (IBAN, variable symbol, payment note), cash, admin notification, escaping (`order-emails.test.ts`). Only offline orders are eligible; only sent emails are recorded (`order-notifications.test.ts`). |
 | Admin authorization | Every `app/api/admin/**` route: no session → 401, non-allowlisted → 401, wrong Origin → 403, unfinished older online order → 403 where applicable; offline orders pass. |
 | Delivery waves | Boundary dates in the shop timezone, and the static-page freeze (N-1). |

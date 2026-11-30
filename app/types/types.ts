@@ -7,12 +7,11 @@ export const calendarTypesValues = ["basic", "premium", "memory", "business"] as
 
 export type CalendarTypes = (typeof calendarTypesValues)[number];
 
-/** Typy dostupné v objednávkovom formulári (Business je len pri starších objednávkach). */
-export const orderableCalendarTypesValues = [
-  "basic",
-  "premium",
-  "memory",
-] as const;
+/**
+ * Typy dostupné v objednávkovom formulári. Memory set a Business sa už
+ * nepredávajú; ostávajú v `calendarTypes` kvôli starším objednávkam v admine.
+ */
+export const orderableCalendarTypesValues = ["basic", "premium"] as const;
 
 export type OrderableCalendarTypes =
   (typeof orderableCalendarTypesValues)[number];
@@ -83,15 +82,11 @@ export const orderableCalendarTypes = calendarTypes.filter(
   (
     plan,
   ): plan is Extract<CalendarTypesOption, { value: OrderableCalendarTypes }> =>
-    plan.value !== "business",
+    (orderableCalendarTypesValues as readonly string[]).includes(plan.value),
 );
 
 export function hasPremiumCalendarFeatures(type: CalendarTypes): boolean {
   return type === "premium" || type === "memory";
-}
-
-export function isMemoryCalendarType(type: CalendarTypes): boolean {
-  return type === "memory";
 }
 
 export const BUSINESS_MIN_QUANTITY = 10;

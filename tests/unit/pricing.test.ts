@@ -60,14 +60,6 @@ describe("getCalendarPrice", () => {
     ["premium", 6, 138],
     ["premium", 10, 230],
     ["premium", 200, 4600],
-    ["memory", 1, 49],
-    ["memory", 2, 98],
-    ["memory", 3, 135],
-    ["memory", 4, 180],
-    ["memory", 5, 195],
-    ["memory", 6, 234],
-    ["memory", 10, 390],
-    ["memory", 200, 7800],
   ] as const)("%s × %i costs %d €", (type, quantity, expected) => {
     expect(priceFor(type, quantity)).toBeCloseTo(expected, 2);
   });
@@ -145,7 +137,7 @@ describe("price consistency between the order route and the database", () => {
       }
     }
 
-    expect(combinations).toBe(1200);
+    expect(combinations).toBe(800);
     expect(mismatches).toEqual([]);
   });
 });

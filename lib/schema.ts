@@ -5,7 +5,7 @@ import {
 import { isValidCalendarDayMonth } from "@/helpers/calendar-date";
 import { PAYMENT_METHODS } from "@/helpers/payment-method";
 import { normalizePhone } from "@/helpers/phone";
-import { MEMORY_SET_LABEL, MAX_BIRTHDAY_NAME_LENGTH, MAX_DEDICATION_LENGTH, MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
+import { MAX_BIRTHDAY_NAME_LENGTH, MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
 import { z } from "zod";
 
 // The CSP (next.config.ts) disallows eval. Without this, Zod probes
@@ -44,13 +44,6 @@ const namedaySchema = z.object({
 const optionalNullableStringSchema = z
   .union([z.string(), z.null(), z.undefined()])
   .transform((value) => value ?? "");
-
-export const optionalDedicationSchema = optionalNullableStringSchema.pipe(
-  z.string().max(
-    MAX_DEDICATION_LENGTH,
-    `Venovanie môže mať maximálne ${MAX_DEDICATION_LENGTH} znakov.`,
-  ),
-);
 
 // `.optional()` is required on the note and discount code: the order form
 // omits them from the JSON when empty, and Zod rejects a missing object key
@@ -121,7 +114,6 @@ export const orderSchema = z
     paymentMethod: z.enum(PAYMENT_METHODS, "Vyberte spôsob platby.").optional(),
     discountCode: optionalDiscountCodeSchema,
 
-    dedications: z.array(optionalDedicationSchema),
   })
   .superRefine((data, ctx) => {
     if (!data.paymentMethod) {
@@ -140,17 +132,6 @@ export const orderSchema = z
         code: "custom",
         path: ["customQuantity"],
         message: "Zadajte vlastný počet kusov",
-      });
-    }
-
-    if (
-      data.types !== "memory" &&
-      data.dedications.some((entry) => entry.trim().length > 0)
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["dedications"],
-        message: `Venovanie je možné zadať len pri ${MEMORY_SET_LABEL}.`,
       });
     }
   });

@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-import { isCookiebotEnabled } from "@/lib/analytics";
-
 type CookieSettingsButtonProps = {
   className?: string;
   children?: React.ReactNode;
@@ -20,20 +18,19 @@ declare global {
   }
 }
 
-/** Reopens the Cookiebot consent dialog so visitors can change their choice. */
+/**
+ * Reopens the Cookiebot consent dialog so visitors can change their choice.
+ * Always rendered: where Cookiebot is not running (development, a missing
+ * Cookiebot ID, an ad blocker), the click explains that instead.
+ */
 export function CookieSettingsButton({
   className,
   children = "Nastavenia cookies",
 }: CookieSettingsButtonProps) {
   const [isUnavailable, setIsUnavailable] = useState(false);
 
-  if (!isCookiebotEnabled()) {
-    return null;
-  }
-
   function openCookieSettings() {
     if (typeof window.Cookiebot?.renew !== "function") {
-      // The Cookiebot script did not load (e.g. an ad blocker stopped it).
       setIsUnavailable(true);
       return;
     }
@@ -58,8 +55,8 @@ export function CookieSettingsButton({
           role="status"
           className="max-w-xs text-xs font-medium leading-5 text-[#3E0F28]/70"
         >
-          Nastavenia cookies sa nepodarilo otvoriť. Ak používate blokovanie
-          reklám, vypnite ho pre túto stránku a skúste to znova.
+          Nastavenia cookies sa teraz nepodarilo otvoriť. Ak používate
+          blokovanie reklám, vypnite ho pre túto stránku a skúste to znova.
         </p>
       )}
     </>

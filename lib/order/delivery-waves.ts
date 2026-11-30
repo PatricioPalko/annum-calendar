@@ -5,7 +5,6 @@ const TIMEZONE = "Europe/Bratislava";
 export type DeliveryWaveKey =
   | "batch-2026-october"
   | "batch-2026-november"
-  | "batch-2026-december"
   | "batch-2027-january"
   | "standard";
 
@@ -38,34 +37,26 @@ export const DELIVERY_WAVES: DeliveryWave[] = [
       "Objednávky prijaté do 31. 10. 2026 budú pripravené na odber do 22. 11. 2026.",
   },
   {
+    // Formerly the November batch, extended to Christmas. The key stays, as
+    // orders placed in November are stored with it.
     key: "batch-2026-november",
-    label: "November 2026",
-    batchLabel: "Varka B — november 2026",
-    orderDeadline: "2026-11-30",
-    estimatedDeliveryBy: "2026-12-18",
-    customerHeadline: "Novemberová várka",
-    customerDetail:
-      "Objednávky prijaté do 30. 11. 2026 budú pripravené na odber do 18. 12. 2026.",
-  },
-  {
-    key: "batch-2026-december",
     label: "Vianoce 2026",
-    batchLabel: "Varka C — vianoce 2026",
+    batchLabel: "Varka B — vianoce 2026",
     orderDeadline: "2026-12-13",
-    estimatedDeliveryBy: "2026-12-22",
+    estimatedDeliveryBy: "2026-12-18",
     customerHeadline: "Vianočná várka",
     customerDetail:
-      "Objednávky prijaté do 13. 12. 2026 budú pripravené na odber do 22. 12. 2026 — vhodné na darček pod stromček.",
+      "Objednávky prijaté do 13. 12. 2026 budú pripravené na odber do 18. 12. 2026 — vhodné na darček pod stromček.",
   },
   {
     key: "batch-2027-january",
     label: "Január 2027",
-    batchLabel: "Varka D — január 2027",
-    orderDeadline: "2027-01-10",
-    estimatedDeliveryBy: "2027-01-28",
+    batchLabel: "Varka C — január 2027",
+    orderDeadline: "2026-12-27",
+    estimatedDeliveryBy: "2027-01-10",
     customerHeadline: "Januárová várka",
     customerDetail:
-      "Objednávky prijaté do 10. 1. 2027 budú pripravené na odber do 28. 1. 2027.",
+      "Objednávky prijaté do 27. 12. 2026 budú pripravené na odber do 10. 1. 2027.",
   },
 ];
 

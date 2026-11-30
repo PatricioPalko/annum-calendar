@@ -7,7 +7,6 @@ export type OrderFormStepId =
   | "type"
   | "quantity"
   | "photos"
-  | "dedication"
   | "birthdays"
   | "namedays"
   | "delivery"
@@ -15,23 +14,11 @@ export type OrderFormStepId =
   | "note";
 
 export function getOrderFormStepCount(type: OrderFormValues["types"]) {
-  if (type === "basic") {
-    return 6;
-  }
-
-  if (type === "memory") {
-    return 9;
-  }
-
-  return 8;
+  return type === "basic" ? 6 : 8;
 }
 
 export function isOrderTypeStepComplete(values: Pick<OrderFormValues, "types">) {
-  return (
-    values.types === "basic" ||
-    values.types === "premium" ||
-    values.types === "memory"
-  );
+  return values.types === "basic" || values.types === "premium";
 }
 
 export function isOrderQuantityStepComplete(
@@ -56,12 +43,6 @@ export function isOrderPhotosStepComplete(
   values: Pick<OrderFormValues, "photos">,
 ) {
   return (values.photos?.length ?? 0) >= MIN_PHOTOS;
-}
-
-export function isOrderDedicationStepComplete(
-  errors: FieldErrors<OrderFormValues>,
-) {
-  return !errors.dedications;
 }
 
 export function isOrderBirthdaysStepComplete(
@@ -143,16 +124,11 @@ export function getOrderFormStepCompletion(
   errors: FieldErrors<OrderFormValues>,
 ) {
   const calendarType = values.types;
-  const hasPremiumFeatures =
-    calendarType === "premium" || calendarType === "memory";
-  const isMemory = calendarType === "memory";
+  const hasPremiumFeatures = calendarType === "premium";
 
   const type = isOrderTypeStepComplete(values);
   const quantity = isOrderQuantityStepComplete(values);
   const photos = isOrderPhotosStepComplete(values);
-  const dedication = isMemory
-    ? isOrderDedicationStepComplete(errors)
-    : true;
   const delivery = isOrderDeliveryStepComplete(values, errors);
   const contact = isOrderContactStepComplete(values, errors);
   const note = isOrderNoteStepComplete(values, errors);
@@ -167,34 +143,21 @@ export function getOrderFormStepCompletion(
   const orderedSteps: OrderFormStepId[] =
     calendarType === "basic"
       ? ["type", "quantity", "photos", "delivery", "contact", "note"]
-      : isMemory
-        ? [
-            "type",
-            "quantity",
-            "photos",
-            "dedication",
-            "birthdays",
-            "namedays",
-            "delivery",
-            "contact",
-            "note",
-          ]
-        : [
-            "type",
-            "quantity",
-            "photos",
-            "birthdays",
-            "namedays",
-            "delivery",
-            "contact",
-            "note",
-          ];
+      : [
+          "type",
+          "quantity",
+          "photos",
+          "birthdays",
+          "namedays",
+          "delivery",
+          "contact",
+          "note",
+        ];
 
   const steps: Record<OrderFormStepId, boolean> = {
     type,
     quantity,
     photos,
-    dedication,
     birthdays,
     namedays,
     delivery,

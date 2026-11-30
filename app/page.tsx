@@ -48,7 +48,7 @@ const productJsonLd = {
     name: SITE_NAME,
   },
   description:
-    "A3 nástenný fotokalendár z vlastných fotiek s kovovou väzbou. 13 strán, príprava a zabalenie v cene. Varianty Basic, Premium s meninami a narodeninami a Memory set.",
+    "A3 nástenný fotokalendár z vlastných fotiek s kovovou väzbou. 13 strán, príprava a zabalenie v cene. Varianty Basic a Premium s meninami a narodeninami.",
   image: `${SITE_URL}/og-image.jpg`,
   category: "Fotokalendáre",
   url: SITE_URL,

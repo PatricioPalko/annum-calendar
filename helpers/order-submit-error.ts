@@ -57,7 +57,6 @@ const FIELD_LABELS: Record<string, string> = {
   quantity: "počet kusov",
   birthdays: "narodeniny",
   namedays: "meniny",
-  dedications: "venovanie",
   paymentMethod: "spôsob platby",
   discountCode: "zľavový kód",
 };

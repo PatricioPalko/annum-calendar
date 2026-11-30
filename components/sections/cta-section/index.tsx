@@ -9,7 +9,7 @@ type CTASectionProps = {
 
 const ctaHighlights = [
   "Bez zložitého editora",
-  "Darčekovo zabalené",
+  "Vhodné ako vianočný darček",
 ] as const;
 
 export function CTASection({ className }: CTASectionProps) {

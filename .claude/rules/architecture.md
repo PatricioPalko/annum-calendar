@@ -67,7 +67,7 @@ Reuse these. Never re-implement them.
 | Discount math | `getDiscountAmount` in `helpers/discount-codes.ts`; codes (`ANNUM20`) via `findDiscountCode` in `lib/discount-codes.ts` (server only) |
 | Payment methods, `offline` status, which orders admin may fulfil | `helpers/payment-method.ts` |
 | Order code and storage folder format | `helpers/order-code.ts` |
-| Photo and dedication limits, Memory set prices | `lib/order/config.ts` |
+| Photo limits, pricing features (Memory set label and prices only for older orders) | `lib/order/config.ts` |
 | Delivery batches ("várky") | `lib/order/delivery-waves.ts` |
 | Order emails (send missing, record sent) | `resendMissingOrderEmails` in `lib/order-notifications.ts` |
 | Operator and legal identity | `lib/legal.ts` |
