@@ -57,7 +57,7 @@ describe("order emails for offline payments", () => {
     expect(result).toMatchObject({ customerSent: true, adminSent: true });
 
     const { subject, html } = customerEmail();
-    expect(subject).toBe("Objednávka testovaci-test-2026-b1-abcd bola prijatá!");
+    expect(subject).toBe("Objednávka bola prijatá! (č. testovaci-test-2026-b1-abcd)");
     expect(html).toContain("Platba prevodom na účet");
     expect(html).toContain("SK00 0000 0000 0000 0000 0000");
     expect(html).toContain("Variabilný symbol");

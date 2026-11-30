@@ -192,40 +192,38 @@ function renderOrderSummaryHtml(
     summary.discountCode &&
     summary.discountAmount &&
     summary.discountAmount > 0;
-  const priceValue = `${
-    summary.totalPrice !== null
-      ? formatPrice(summary.totalPrice)
-      : "Cena na mieru"
-  }${showPaymentMethod ? ` · ${escapeHtml(getPaymentMethodLabel(summary.paymentMethod))}` : ""}`;
+  const priceValue = `${summary.totalPrice !== null
+    ? formatPrice(summary.totalPrice)
+    : "Cena na mieru"
+    }${showPaymentMethod ? ` · ${escapeHtml(getPaymentMethodLabel(summary.paymentMethod))}` : ""}`;
   const priceNote =
     hasDiscount && summary.goodsPrice !== null && summary.goodsPrice !== undefined
       ? renderDetailNote(
-          `${formatPrice(summary.goodsPrice)} − zľava ${escapeHtml(summary.discountCode!)} ${formatPrice(summary.discountAmount!)}`,
-        )
+        `${formatPrice(summary.goodsPrice)} − zľava ${escapeHtml(summary.discountCode!)} ${formatPrice(summary.discountAmount!)}`,
+      )
       : "";
 
   const wave = getDeliveryWaveByKey(summary.deliveryWaveKey);
   const pickupNote = wave
     ? renderDetailNote(
-        `Pripravené do ${escapeHtml(formatWaveDeliveryBy(wave))} (${escapeHtml(wave.customerHeadline)})`,
-      )
+      `Pripravené do ${escapeHtml(formatWaveDeliveryBy(wave))} (${escapeHtml(wave.customerHeadline)})`,
+    )
     : "";
 
   return `
     <div style="margin: 24px 0;">
       ${customer ? renderCustomerRow(customer) : ""}
       ${renderDetailRow(
-        "Kalendár",
-        `${calendarValue}${contents.length > 0 ? renderDetailNote(escapeHtml(contents.join(" · "))) : ""}`,
-      )}
+    "Kalendár",
+    `${calendarValue}${contents.length > 0 ? renderDetailNote(escapeHtml(contents.join(" · "))) : ""}`,
+  )}
       ${renderDetailRow("Cena", `${priceValue}${priceNote}`)}
       ${renderDetailRow("Odber", `${escapeHtml(PICKUP_LABEL)}${pickupNote}`)}
       ${renderDedicationsHtml(summary.dedications)}
-      ${
-        summary.note
-          ? renderDetailRow("Poznámka", escapeHtml(summary.note))
-          : ""
-      }
+      ${summary.note
+      ? renderDetailRow("Poznámka", escapeHtml(summary.note))
+      : ""
+    }
     </div>
   `;
 }
@@ -303,16 +301,14 @@ function renderPaymentInstructionsHtml({
         Platba prevodom na účet
       </p>
       ${renderDetailRow("Suma", escapeHtml(amount))}
-      ${
-        iban
-          ? renderDetailRow("IBAN", escapeHtml(iban))
-          : renderDetailRow("IBAN", "Číslo účtu Vám pošleme v samostatnom e-maile.")
-      }
-      ${
-        orderNumber
-          ? renderDetailRow("Variabilný symbol", escapeHtml(String(orderNumber)))
-          : ""
-      }
+      ${iban
+      ? renderDetailRow("IBAN", escapeHtml(iban))
+      : renderDetailRow("IBAN", "Číslo účtu Vám pošleme v samostatnom e-maile.")
+    }
+      ${orderNumber
+      ? renderDetailRow("Variabilný symbol", escapeHtml(String(orderNumber)))
+      : ""
+    }
       ${renderDetailRow("Správa pre prijímateľa", escapeHtml(customerName))}
       <p style="margin: 12px 0 0; font-size: 14px; color: rgba(62, 15, 40, 0.72);">
         Prosíme o úhradu pred odberom kalendára.
@@ -329,19 +325,13 @@ function renderSignature() {
   return `
     <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #EAD6DE;">
       <p style="margin: 0 0 16px;">Ďakujeme,</p>
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-        <tr>
-          <td style="vertical-align: middle; padding-right: 12px;">
-            <a href="${SITE_URL}" style="text-decoration: none;">
-              <img src="${logoUrl}" width="48" height="48" alt="Annum" style="display: block; width: 48px; height: 48px; border: 0;" />
-            </a>
-          </td>
-          <td style="vertical-align: middle; font-size: 14px;">
-            <a href="${SITE_URL}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeWeb}</a><br />
-            <a href="mailto:${safeEmail}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeEmail}</a>
-          </td>
-        </tr>
-      </table>
+      <a href="${SITE_URL}" style="display: inline-block; text-decoration: none;">
+        <img src="${logoUrl}" width="200" height="45" alt="Annum" style="display: block; width: 200px; max-width: 100%; height: auto; border: 0;" />
+      </a>
+      <p style="margin: 12px 0 0; font-size: 14px;">
+        <a href="${SITE_URL}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeWeb}</a><br />
+        <a href="mailto:${safeEmail}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeEmail}</a>
+      </p>
     </div>
   `;
 }
@@ -428,7 +418,7 @@ export async function sendOrderReceivedEmails(
     sendEmail({
       from: emailFrom,
       to: email,
-      subject: `Objednávka ${orderCode} bola prijatá!`,
+      subject: `Objednávka bola prijatá! (č. ${orderCode})`,
       html: renderEmailShell(
         "Objednávka bola prijatá",
         `
@@ -440,11 +430,11 @@ export async function sendOrderReceivedEmails(
 
           ${renderOrderCodeBlock(orderCode)}
           ${renderPaymentInstructionsHtml({
-            paymentMethod,
-            totalPrice,
-            customerName: `${firstName} ${lastName}`,
-            orderNumber,
-          })}
+          paymentMethod,
+          totalPrice,
+          customerName: `${firstName} ${lastName}`,
+          orderNumber,
+        })}
           ${renderOrderSummaryHtml(summary)}
 
           <p>
@@ -583,7 +573,7 @@ export async function sendOrderFulfillmentEmail({
   await sendEmail({
     from: emailFrom,
     to: email,
-    subject: `Kalendár spomienok ${orderCode} je pripravený na odber`,
+    subject: `Kalendár spomienok je pripravený na odber (č. ${orderCode})`,
     html: renderEmailShell(
       "Kalendár je pripravený na odber",
       `

@@ -29,9 +29,6 @@ export function FormDeliveryMethod() {
           <p className="text-base font-bold leading-tight text-foreground">
             Osobný odber v Košiciach
           </p>
-          <p className="mt-0.5 text-sm leading-snug text-[#3E0F28]/60">
-            Keď bude kalendár hotový, ozveme sa a dohodneme čas odberu.
-          </p>
         </div>
 
         <PriceWithVat
