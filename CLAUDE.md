@@ -6,7 +6,7 @@
 
 # Annum Calendar
 
-Slovak e-shop (www.annum.sk, operator LAETAS s. r. o., Košice) for **personalized A3 wall photo calendars**, taking orders from family and friends only. Customers pick a variant, upload 14–52 photos, pick up in person in Košice (free), and choose to pay by bank transfer or in cash at pickup. The site never takes or verifies payments; there is no payment provider and no carrier (Stripe and Packeta were removed in November 2026). The whole site is `noindex`. A single administrator fulfils orders manually in `/admin`. All user-facing copy is **Slovak**. Code, identifiers and log codes are English.
+Slovak e-shop (www.annum.sk, Košice) for **personalized A3 wall photo calendars**, taking orders from family and friends only. Customers pick a variant, upload 14–52 photos, pick up in person in Košice (free), and choose to pay by bank transfer or in cash at pickup. The site never takes or verifies payments; there is no payment provider and no carrier (Stripe and Packeta were removed in November 2026). The whole site is `noindex`. A single administrator fulfils orders manually in `/admin`. All user-facing copy is **Slovak**. Code, identifiers and log codes are English.
 
 Production readiness context:
 

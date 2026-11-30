@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://www.annum.sk";
 export const SITE_NAME = "Annum";
+export const CONTACT_EMAIL = "info@annum.sk";
 export const SITE_LOCALE = "sk_SK";
 
 export const HOME_TITLE = "Fotokalendár z vlastných fotiek | Annum";

@@ -52,7 +52,6 @@ Code is split by *where it may run*, not by layer folders. Respect these boundar
 - `helpers/phone.ts`
 - `helpers/calendar-date.ts`
 - `lib/seo.ts`
-- `lib/legal.ts`
 
 Never put secrets, unreleased codes or internal-only data in a shared module. Discount codes live in `lib/discount-codes.ts`; the form checks them via `POST /api/discount-codes` (M-8).
 
@@ -70,7 +69,7 @@ Reuse these. Never re-implement them.
 | Photo limits, pricing features (Memory set label and prices only for older orders) | `lib/order/config.ts` |
 | Delivery batches ("várky") | `lib/order/delivery-waves.ts` |
 | Order emails (send missing, record sent) | `resendMissingOrderEmails` in `lib/order-notifications.ts` |
-| Operator and legal identity | `lib/legal.ts` |
+| Contact email | `CONTACT_EMAIL` in `lib/seo.ts` |
 | Canonical site origin | `SITE_URL` in `lib/seo.ts` (must equal the `NEXT_PUBLIC_APP_URL` env value; roadmap M-10) |
 
 ## Integration adapters

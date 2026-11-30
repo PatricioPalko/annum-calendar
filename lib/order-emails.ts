@@ -1,15 +1,14 @@
 import {
-  formatWaveDeliveryBy,
-  getDeliveryWaveByKey,
-} from "@/lib/order/delivery-waves";
-import {
   getPaymentMethodLabel,
   type PaymentMethod,
 } from "@/helpers/payment-method";
 import { MEMORY_SET_LABEL } from "@/lib/order/config";
-import { OPERATOR } from "@/lib/legal";
+import {
+  formatWaveDeliveryBy,
+  getDeliveryWaveByKey,
+} from "@/lib/order/delivery-waves";
 import { getResend } from "@/lib/resend";
-import { SITE_URL } from "@/lib/seo";
+import { CONTACT_EMAIL, SITE_URL } from "@/lib/seo";
 import type { Resend } from "resend";
 
 const emailFrom = process.env.EMAIL_FROM!;
@@ -323,9 +322,9 @@ function renderPaymentInstructionsHtml({
 }
 
 function renderSignature() {
-  const logoUrl = `${SITE_URL}/icon-512.png`;
+  const logoUrl = `${SITE_URL}/logo.jpg`;
   const safeWeb = escapeHtml(SITE_URL.replace(/^https:\/\//, ""));
-  const safeEmail = escapeHtml(OPERATOR.email);
+  const safeEmail = escapeHtml(CONTACT_EMAIL);
 
   return `
     <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #EAD6DE;">
@@ -429,16 +428,14 @@ export async function sendOrderReceivedEmails(
     sendEmail({
       from: emailFrom,
       to: email,
-      subject: `Objednávka ${orderCode} bola prijatá`,
+      subject: `Objednávka ${orderCode} bola prijatá!`,
       html: renderEmailShell(
         "Objednávka bola prijatá",
         `
           <p>Dobrý deň, ${safeFirstName},</p>
 
           <p>
-            ďakujeme za objednávku kalendára spomienok. Objednávku sme prijali
-            a zaradíme ju do výrobnej várky: rozloženie fotiek, tlač a darčekové
-            zabalenie.
+            ďakujeme za objednávku kalendára spomienok. Objednávku sme prijali.
           </p>
 
           ${renderOrderCodeBlock(orderCode)}
@@ -484,7 +481,6 @@ export async function sendOrderReceivedEmails(
           <p>
             Prišla nová objednávka <strong>${escapeHtml(orderCode)}</strong>.
             Platba: ${escapeHtml(getPaymentMethodLabel(paymentMethod).toLowerCase())}
-            (web ju neoveruje).
           </p>
 
           ${renderOrderCodeBlock(orderCode)}
@@ -595,11 +591,6 @@ export async function sendOrderFulfillmentEmail({
 
         <p>
           Váš kalendár spomienok je pripravený na osobný odber v Košiciach.
-          Je darčekovo zabalený.
-        </p>
-        <p>
-          Pre presný čas odberu Vás budeme kontaktovať, alebo sa môžete
-          ozvať odpoveďou na tento e-mail.
         </p>
 
         ${renderOrderCodeBlock(orderCode)}

@@ -1,4 +1,4 @@
-import { OPERATOR } from "@/lib/legal";
+import { CONTACT_EMAIL } from "@/lib/seo";
 
 /** Where submitting the order failed. */
 export type OrderSubmitStep =
@@ -34,8 +34,8 @@ export const ORDER_SUBMIT_MESSAGES = {
     "Niektoré fotky sa nepodarilo nahrať. Skontrolujte pripojenie na internet a objednávku odošlite znova. Už nahraté fotky sa nebudú nahrávať znova.",
   photos:
     "Nahraté fotky sa nepodarilo overiť. Objednávku prosím odošlite znova.",
-  server: `Na našej strane nastala chyba. Skúste to prosím o chvíľu znova. Ak problém pretrváva, napíšte nám na ${OPERATOR.email}.`,
-  generic: `Objednávku sa nepodarilo odoslať. Skúste to prosím znova alebo nám napíšte na ${OPERATOR.email}.`,
+  server: `Na našej strane nastala chyba. Skúste to prosím o chvíľu znova. Ak problém pretrváva, napíšte nám na ${CONTACT_EMAIL}.`,
+  generic: `Objednávku sa nepodarilo odoslať. Skúste to prosím znova alebo nám napíšte na ${CONTACT_EMAIL}.`,
 } as const;
 
 // Server fields that mean the uploaded photos could not be verified.

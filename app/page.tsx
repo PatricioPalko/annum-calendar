@@ -4,14 +4,15 @@ import {
 } from "@/app/types/types";
 import { AboutSection } from "@/components/sections/about-section";
 import CTASection from "@/components/sections/cta-section";
+import { DeliveryWavesSection } from "@/components/sections/delivery-waves-section";
 import FaqSection from "@/components/sections/faq-section";
 import { ForWhomSection } from "@/components/sections/for-whom-section";
 import { GallerySection } from "@/components/sections/gallery-section";
 import { HeroSection } from "@/components/sections/hero-section";
-import { DeliveryWavesSection } from "@/components/sections/delivery-waves-section";
 import { PricingSection } from "@/components/sections/pricing-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
+  CONTACT_EMAIL,
   createPageMetadata,
   HOME_DESCRIPTION,
   HOME_TITLE,
@@ -71,22 +72,13 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: SITE_NAME,
-  legalName: "LAETAS s. r. o.",
   url: SITE_URL,
   logo: `${SITE_URL}/icon-512.png`,
-  email: "info@annum.sk",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "Trnavská 664/16",
-    addressLocality: "Košice",
-    postalCode: "040 01",
-    addressCountry: "SK",
-  },
-  taxID: "57810133",
+  email: CONTACT_EMAIL,
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer support",
-    email: "info@annum.sk",
+    email: CONTACT_EMAIL,
     availableLanguage: ["Slovak"],
   },
 };
