@@ -176,7 +176,6 @@ export default function OrderForm() {
     form.formState.isSubmitted;
   const hasSubmitError = Boolean(submitError);
   const turnstileConfigured = Boolean(turnstileSiteKey);
-  const canSubmitWithTurnstile = !turnstileConfigured || Boolean(turnstileToken);
   const watchedFormValues = form.watch();
   /* eslint-enable react-hooks/incompatible-library */
   const formErrors = form.formState.errors;
@@ -322,8 +321,12 @@ export default function OrderForm() {
     try {
       setSubmitError(null);
 
+      // The submit buttons stay enabled; the message under the widget appears
+      // once the submit attempt finishes.
       if (turnstileConfigured && !turnstileToken) {
-        setSubmitError("Prosím potvrďte, že nie ste robot.");
+        document
+          .getElementById("order-turnstile")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
 
@@ -417,7 +420,7 @@ export default function OrderForm() {
       <form
         onSubmit={form.handleSubmit(onSubmit, scrollToErrorSection)}
         id="order-form"
-        className="grid items-start gap-6 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] lg:gap-8 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_360px]"
+        className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_360px]"
       >
         <fieldset
           disabled={isSubmitting}
@@ -606,19 +609,6 @@ export default function OrderForm() {
               label="Napíšte poznámku k objednávke"
               placeholder="Poznámka k objednávke"
             />
-
-            <Button
-              type="button"
-              variant="secondary"
-              className="mt-3 w-full lg:hidden"
-              onClick={() => {
-                document
-                  .getElementById("order-summary")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-            >
-              Prejsť k súhrnu objednávky
-            </Button>
           </OrderSection>
         </fieldset>
 
@@ -678,8 +668,9 @@ export default function OrderForm() {
 
             {turnstileConfigured ? (
               <div
+                id="order-turnstile"
                 data-error-section={hasTurnstileError ? "true" : undefined}
-                className="px-4 sm:px-5"
+                className="scroll-mt-24 px-4 sm:px-5"
               >
                 <TurnstileWidget
                   ref={turnstileRef}
@@ -713,7 +704,7 @@ export default function OrderForm() {
                 size="lg"
                 variant="lime"
                 className="w-full"
-                disabled={form.formState.isSubmitting || !canSubmitWithTurnstile}
+                disabled={form.formState.isSubmitting}
               >
                 {form.formState.isSubmitting ? (
                   <>
@@ -755,7 +746,6 @@ export default function OrderForm() {
         customQuantity={customQuantity}
         appliedDiscount={appliedDiscount}
         isSubmitting={isSubmitting}
-        submitDisabled={!canSubmitWithTurnstile}
         uploadProgress={isUploadingPhotos ? uploadProgress : null}
       />
     </div>

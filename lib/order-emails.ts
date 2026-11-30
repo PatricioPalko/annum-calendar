@@ -144,78 +144,83 @@ function renderDetailRow(label: string, value: string) {
   `;
 }
 
-function renderDeliveryWaveHtml(deliveryWaveKey?: string | null) {
-  const wave = getDeliveryWaveByKey(deliveryWaveKey);
+/** Slovak count with the right noun form, e.g. 1 fotka, 3 fotky, 24 fotiek. */
+function formatCount(count: number, one: string, few: string, many: string) {
+  const noun = count === 1 ? one : count >= 2 && count <= 4 ? few : many;
 
-  if (!wave) {
-    return "";
-  }
-
-  return `
-    ${renderDetailRow("Výrobná várka", escapeHtml(wave.customerHeadline))}
-    ${renderDetailRow("Na odber do", escapeHtml(formatWaveDeliveryBy(wave)))}
-  `;
+  return `${count} ${noun}`;
 }
 
-function renderOrderSummaryHtml(summary: OrderSummary) {
-  const calendarLabel = escapeHtml(getCalendarTypeLabel(summary.calendarType));
+function renderDetailNote(text: string) {
+  return `<br /><span style="font-size: 13px; font-weight: 400; color: rgba(62, 15, 40, 0.72);">${text}</span>`;
+}
+
+function renderCustomerRow(customer: CustomerInfo) {
+  const contact = [customer.email, customer.phone]
+    .filter((item): item is string => Boolean(item))
+    .map(escapeHtml)
+    .join(" · ");
+
+  return renderDetailRow(
+    "Zákazník",
+    `${escapeHtml(`${customer.firstName} ${customer.lastName}`)}${renderDetailNote(contact)}`,
+  );
+}
+
+/**
+ * Order summary in a few combined rows. The customer email leaves out the
+ * payment method, because its payment block already states it; the admin
+ * email adds it and the customer's contact details.
+ */
+function renderOrderSummaryHtml(
+  summary: OrderSummary,
+  { customer, showPaymentMethod = false }: { customer?: CustomerInfo; showPaymentMethod?: boolean } = {},
+) {
+  const calendarValue = `${escapeHtml(getCalendarTypeLabel(summary.calendarType))} · ${escapeHtml(String(summary.quantity))} ks`;
+  const contents = [
+    summary.photoCount !== undefined
+      ? formatCount(summary.photoCount, "fotka", "fotky", "fotiek")
+      : null,
+    summary.birthdaysCount
+      ? formatCount(summary.birthdaysCount, "narodeniny", "narodeniny", "narodenín")
+      : null,
+    summary.namedaysCount
+      ? formatCount(summary.namedaysCount, "meniny", "meniny", "menín")
+      : null,
+  ].filter((item) => item !== null);
+
   const hasDiscount =
     summary.discountCode &&
     summary.discountAmount &&
     summary.discountAmount > 0;
+  const priceValue = `${
+    summary.totalPrice !== null
+      ? formatPrice(summary.totalPrice)
+      : "Cena na mieru"
+  }${showPaymentMethod ? ` · ${escapeHtml(getPaymentMethodLabel(summary.paymentMethod))}` : ""}`;
+  const priceNote =
+    hasDiscount && summary.goodsPrice !== null && summary.goodsPrice !== undefined
+      ? renderDetailNote(
+          `${formatPrice(summary.goodsPrice)} − zľava ${escapeHtml(summary.discountCode!)} ${formatPrice(summary.discountAmount!)}`,
+        )
+      : "";
+
+  const wave = getDeliveryWaveByKey(summary.deliveryWaveKey);
+  const pickupNote = wave
+    ? renderDetailNote(
+        `Pripravené do ${escapeHtml(formatWaveDeliveryBy(wave))} (${escapeHtml(wave.customerHeadline)})`,
+      )
+    : "";
 
   return `
     <div style="margin: 24px 0;">
-      ${renderDetailRow("Kalendár", calendarLabel)}
-      ${renderDetailRow("Počet kusov", escapeHtml(String(summary.quantity)))}
-      ${
-        summary.goodsPrice !== null && summary.goodsPrice !== undefined
-          ? renderDetailRow("Cena kalendárov", formatPrice(summary.goodsPrice))
-          : ""
-      }
-      ${
-        hasDiscount
-          ? renderDetailRow(
-              "Zľavový kód",
-              `${escapeHtml(summary.discountCode!)} -${formatPrice(summary.discountAmount!)}`,
-            )
-          : ""
-      }
-      ${renderDetailRow("Odber", escapeHtml(PICKUP_LABEL))}
+      ${customer ? renderCustomerRow(customer) : ""}
       ${renderDetailRow(
-        "Spôsob platby",
-        escapeHtml(getPaymentMethodLabel(summary.paymentMethod)),
+        "Kalendár",
+        `${calendarValue}${contents.length > 0 ? renderDetailNote(escapeHtml(contents.join(" · "))) : ""}`,
       )}
-      ${renderDeliveryWaveHtml(summary.deliveryWaveKey)}
-      ${
-        summary.totalPrice !== null
-          ? renderDetailRow("Celková suma", formatPrice(summary.totalPrice))
-          : renderDetailRow("Celková suma", "Cena na mieru")
-      }
-      ${
-        summary.photoCount !== undefined
-          ? renderDetailRow(
-              "Počet fotiek",
-              escapeHtml(String(summary.photoCount)),
-            )
-          : ""
-      }
-      ${
-        summary.birthdaysCount
-          ? renderDetailRow(
-              "Dôležité narodeniny",
-              escapeHtml(String(summary.birthdaysCount)),
-            )
-          : ""
-      }
-      ${
-        summary.namedaysCount
-          ? renderDetailRow(
-              "Dôležité meniny",
-              escapeHtml(String(summary.namedaysCount)),
-            )
-          : ""
-      }
+      ${renderDetailRow("Cena", `${priceValue}${priceNote}`)}
+      ${renderDetailRow("Odber", `${escapeHtml(PICKUP_LABEL)}${pickupNote}`)}
       ${renderDedicationsHtml(summary.dedications)}
       ${
         summary.note
@@ -259,33 +264,16 @@ function renderDedicationsHtml(dedications: string[] | undefined) {
     .join("");
 }
 
-function renderCustomerHtml(customer: CustomerInfo) {
-  const safeFirstName = escapeHtml(customer.firstName);
-  const safeLastName = escapeHtml(customer.lastName);
-  const safeEmail = escapeHtml(customer.email);
-  const safePhone = customer.phone ? escapeHtml(customer.phone) : null;
-
-  return `
-    <div style="margin: 24px 0; padding: 16px; background: #FFF7F4; border: 1px solid #EAD6DE; border-radius: 12px;">
-      <p style="margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: #FC5A61; font-weight: 700;">
-        Údaje zákazníka
-      </p>
-      ${renderDetailRow("Meno", `${safeFirstName} ${safeLastName}`)}
-      ${renderDetailRow("E-mail", safeEmail)}
-      ${safePhone ? renderDetailRow("Telefón", safePhone) : ""}
-    </div>
-  `;
-}
-
 function renderPaymentInstructionsHtml({
   paymentMethod,
   totalPrice,
-  orderCode,
+  customerName,
   orderNumber,
 }: {
   paymentMethod: PaymentMethod;
   totalPrice: number | null;
-  orderCode: string;
+  /** Payment note, so the operator recognizes who paid. */
+  customerName: string;
   orderNumber?: number | null;
 }) {
   const amount =
@@ -326,7 +314,7 @@ function renderPaymentInstructionsHtml({
           ? renderDetailRow("Variabilný symbol", escapeHtml(String(orderNumber)))
           : ""
       }
-      ${renderDetailRow("Správa pre prijímateľa", escapeHtml(orderCode))}
+      ${renderDetailRow("Správa pre prijímateľa", escapeHtml(customerName))}
       <p style="margin: 12px 0 0; font-size: 14px; color: rgba(62, 15, 40, 0.72);">
         Prosíme o úhradu pred odberom kalendára.
       </p>
@@ -338,9 +326,6 @@ function renderSignature() {
   const logoUrl = `${SITE_URL}/icon-512.png`;
   const safeWeb = escapeHtml(SITE_URL.replace(/^https:\/\//, ""));
   const safeEmail = escapeHtml(OPERATOR.email);
-  const safeOperator = escapeHtml(
-    `${OPERATOR.name} · IČO ${OPERATOR.ico} · Košice`,
-  );
 
   return `
     <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #EAD6DE;">
@@ -352,23 +337,12 @@ function renderSignature() {
               <img src="${logoUrl}" width="48" height="48" alt="Annum" style="display: block; width: 48px; height: 48px; border: 0;" />
             </a>
           </td>
-          <td style="vertical-align: middle;">
-            <p style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #3E0F28;">
-              Annum<span style="color: #FC5A61;">.</span>
-            </p>
-            <p style="margin: 2px 0 0; font-size: 13px; color: rgba(62, 15, 40, 0.65);">
-              Fotokalendáre z vašich fotiek
-            </p>
+          <td style="vertical-align: middle; font-size: 14px;">
+            <a href="${SITE_URL}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeWeb}</a><br />
+            <a href="mailto:${safeEmail}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeEmail}</a>
           </td>
         </tr>
       </table>
-      <p style="margin: 14px 0 0; font-size: 14px;">
-        <a href="${SITE_URL}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeWeb}</a><br />
-        <a href="mailto:${safeEmail}" style="color: #3E0F28; font-weight: 700; text-decoration: none;">${safeEmail}</a>
-      </p>
-      <p style="margin: 14px 0 0; font-size: 12px; color: rgba(62, 15, 40, 0.45);">
-        ${safeOperator}
-      </p>
     </div>
   `;
 }
@@ -471,7 +445,7 @@ export async function sendOrderReceivedEmails(
           ${renderPaymentInstructionsHtml({
             paymentMethod,
             totalPrice,
-            orderCode,
+            customerName: `${firstName} ${lastName}`,
             orderNumber,
           })}
           ${renderOrderSummaryHtml(summary)}
@@ -514,8 +488,7 @@ export async function sendOrderReceivedEmails(
           </p>
 
           ${renderOrderCodeBlock(orderCode)}
-          ${renderOrderSummaryHtml(summary)}
-          ${renderCustomerHtml(customer)}
+          ${renderOrderSummaryHtml(summary, { customer, showPaymentMethod: true })}
 
           <p style="margin: 24px 0;">
             <a href="${escapeHtml(`${SITE_URL}/admin`)}" style="display: inline-block; background: #3E0F28; color: #ffffff; text-decoration: none; padding: 12px 18px; border-radius: 8px; font-weight: 700;">

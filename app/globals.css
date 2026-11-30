@@ -86,6 +86,12 @@
   }
 }
 
+/* Cookiebot's floating consent button covers the order form's mobile price
+   bar. Visitors change consent via "Nastavenia cookies" in the footer. */
+#CookiebotWidget {
+  display: none !important;
+}
+
 .cookiebot-declaration :is(table, p, li) {
   font-size: 0.875rem;
   line-height: 1.6;

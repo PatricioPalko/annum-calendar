@@ -78,25 +78,14 @@ export default function Navigation() {
           {isAdminRoute ? (
             <AdminLogoutButton className="hidden sm:inline-flex" />
           ) : (
-            <>
-              <Button
-                variant="lime"
-                asChild
-                size="sm"
-                className="hidden min-[420px]:inline-flex sm:size-default"
-              >
-                <Link href="/objednavka">Vytvoriť spomienky</Link>
-              </Button>
-
-              <Button
-                variant="lime"
-                asChild
-                size="sm"
-                className="min-[420px]:hidden"
-              >
-                <Link href="/objednavka">Spomienky</Link>
-              </Button>
-            </>
+            <Button
+              variant="lime"
+              asChild
+              size="sm"
+              className="sm:size-default"
+            >
+              <Link href="/objednavka">Vytvoriť spomienky</Link>
+            </Button>
           )}
 
           <MobileNavMenu

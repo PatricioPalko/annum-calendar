@@ -21,7 +21,6 @@ type OrderFormMobileBarProps = {
   customQuantity?: number;
   appliedDiscount?: DiscountCode | null;
   isSubmitting: boolean;
-  submitDisabled?: boolean;
   /** Set while photos upload after submit. */
   uploadProgress?: OrderPhotoUploadProgress | null;
 };
@@ -33,7 +32,6 @@ export function OrderFormMobileBar({
   customQuantity,
   appliedDiscount = null,
   isSubmitting,
-  submitDisabled = false,
   uploadProgress = null,
 }: OrderFormMobileBarProps) {
   const price = getCalendarPrice({ type, quantityOption, customQuantity });
@@ -80,7 +78,7 @@ export function OrderFormMobileBar({
           size="lg"
           variant="lime"
           className="shrink-0 px-5"
-          disabled={isSubmitting || submitDisabled}
+          disabled={isSubmitting}
         >
           {isSubmitting ? (
             <>

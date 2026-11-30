@@ -61,7 +61,7 @@ describe("order emails for offline payments", () => {
     expect(html).toContain("Platba prevodom na účet");
     expect(html).toContain("SK00 0000 0000 0000 0000 0000");
     expect(html).toContain("Variabilný symbol");
-    expect(html).toContain("Správa pre prijímateľa");
+    expect(html).toMatch(/Správa pre prijímateľa\s*<\/p>\s*<p[^>]*>\s*Test Testovací\s*</);
     expect(html).toContain("23,90 €");
     expect(html).not.toContain("Platba bola prijatá");
   });
@@ -105,12 +105,50 @@ describe("order emails for offline payments", () => {
     }
   });
 
-  it("shows personal pickup and the payment method in the order summary", async () => {
+  it("combines the admin summary with the customer, price and payment method", async () => {
     await sendOrderReceivedEmails({ ...baseParams(), paymentMethod: "bank_transfer" });
 
-    const { html } = customerEmail();
+    const { html } = adminEmail();
+    expect(html).toContain("Test Testovací");
+    expect(html).toContain("test@example.com · +421900123456");
+    expect(html).toContain("23,90 € · Prevodom na účet");
+    expect(html).toContain("Basic · 1 ks");
     expect(html).toContain("Osobný odber v Košiciach");
-    expect(html).toContain("Spôsob platby");
-    expect(html).toContain("Prevodom na účet");
+    expect(html).not.toContain("Údaje zákazníka");
+    expect(html).not.toContain("Počet kusov");
+  });
+
+  it("combines the customer summary into calendar, price and pickup rows", async () => {
+    await sendOrderReceivedEmails({
+      ...baseParams(),
+      calendarType: "premium",
+      quantity: 3,
+      goodsPrice: 30,
+      totalPrice: 24,
+      discountCode: "ANNUM20",
+      discountAmount: 6,
+      photoCount: 24,
+      birthdaysCount: 1,
+      namedaysCount: 5,
+      paymentMethod: "cash",
+    });
+
+    const { html } = customerEmail();
+    expect(html).toContain("Premium · 3 ks");
+    expect(html).toContain("24 fotiek · 1 narodeniny · 5 menín");
+    expect(html).toContain("30,00 € − zľava ANNUM20 6,00 €");
+    expect(html).toContain("Osobný odber v Košiciach");
+    expect(html).not.toContain("Počet kusov");
+    expect(html).not.toContain("Spôsob platby");
+  });
+
+  it("leaves the operator company and tagline out of the signature", async () => {
+    await sendOrderReceivedEmails({ ...baseParams(), paymentMethod: "cash" });
+
+    const { html } = customerEmail();
+    expect(html).not.toContain("LAETAS");
+    expect(html).not.toContain("IČO");
+    expect(html).not.toContain("Fotokalendáre z vašich fotiek");
+    expect(html).toContain("info@annum.sk");
   });
 });

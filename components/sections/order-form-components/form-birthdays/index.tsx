@@ -95,9 +95,11 @@ export function BirthdaysFieldArray({
       }
     }
 
+    // 0 = not chosen yet: the selects show their placeholder and the schema
+    // requires a choice, so no birthday silently defaults to 1 January.
     append({
-      day: 1,
-      month: 1,
+      day: 0,
+      month: 0,
       name: "",
     });
   }
@@ -112,7 +114,7 @@ export function BirthdaysFieldArray({
           return (
             <div
               key={item.id}
-              className="grid grid-cols-[52px_110px_7.5rem_2.5rem] items-start gap-x-1.5 md:gap-x-2"
+              className="grid grid-cols-[52px_110px_minmax(0,7.5rem)_2.5rem] items-start gap-x-1.5 md:gap-x-2"
             >
               <Controller
                 name={`birthdays.${index}.day`}
@@ -231,7 +233,7 @@ export function BirthdaysFieldArray({
                   return (
                     <Field
                       data-invalid={fieldState.invalid}
-                      className={cn("min-w-0 gap-1.5", birthdayNameColumnClass)}
+                      className={cn("min-w-0", birthdayNameColumnClass)}
                     >
                       <FieldLabel
                         htmlFor={fieldId}
@@ -272,29 +274,39 @@ export function BirthdaysFieldArray({
                 }}
               />
 
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  const confirmed = window.confirm(
-                    "Naozaj chcete odstrániť tieto narodeniny?",
-                  );
+              {/* Same label + gap as the fields, so the button stays level
+                  with the inputs when an error message grows the row. */}
+              <div className="flex flex-col gap-2">
+                {showRowLabel ? (
+                  <FieldLabel aria-hidden="true" className="invisible">
+                    &nbsp;
+                  </FieldLabel>
+                ) : null}
 
-                  if (!confirmed) {
-                    return;
-                  }
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    const confirmed = window.confirm(
+                      "Naozaj chcete odstrániť tieto narodeniny?",
+                    );
 
-                  remove(index);
-                }}
-                aria-label="Odstrániť narodeniny"
-                className={cn(
-                  orderFormBirthdayControlClassName,
-                  birthdayControlHeightClass,
-                  "w-10! shrink-0 self-end px-0!",
-                )}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+                    if (!confirmed) {
+                      return;
+                    }
+
+                    remove(index);
+                  }}
+                  aria-label="Odstrániť narodeniny"
+                  className={cn(
+                    orderFormBirthdayControlClassName,
+                    birthdayControlHeightClass,
+                    "w-10! shrink-0 px-0!",
+                  )}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
             </div>
           );
         })}

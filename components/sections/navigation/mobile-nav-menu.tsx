@@ -76,7 +76,16 @@ export function MobileNavMenu({
             <AdminLogoutButton className="mt-2 w-full sm:hidden" />
           ) : (
             <Button variant="lime" asChild className="mt-2 w-full">
-              <Link href="/objednavka">Vytvoriť spomienky</Link>
+              <Link
+                href="/objednavka"
+                onClick={() => {
+                  if (detailsRef.current) {
+                    detailsRef.current.open = false;
+                  }
+                }}
+              >
+                Vytvoriť spomienky
+              </Link>
             </Button>
           )}
         </div>

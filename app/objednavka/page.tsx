@@ -20,7 +20,7 @@ export default function KalendarPage() {
   return (
     <main
       id="main-content"
-      className="font-body min-h-screen bg-[#FFF7F4] px-4 pb-24 text-[#3E0F28] sm:px-6 lg:pb-12"
+      className="font-body min-h-screen bg-[#FFF7F4] px-4 pb-8 text-[#3E0F28] sm:px-6 lg:pb-12"
     >
       <div className="mx-auto max-w-6xl pt-6 sm:pt-8">
         <Breadcrumbs

@@ -36,7 +36,7 @@ paths:
 
 - Tokens live in `app/globals.css` (`@theme inline`): `primary`, `secondary`, `lime`, `surface`, `soft`, `border`, etc.
 - Many components use the brand hex values directly: `#3E0F28` plum, `#FC5A61` coral, `#FFF7F4` cream, `#C8FF3D` lime, `#EAD6DE` border. **Match whatever the surrounding file uses.** Don't restyle unrelated UI.
-- Mobile first. The order page relies on the fixed `OrderFormMobileBar` (safe-area padding) below `lg` and a sticky summary aside at `lg+`. Keep the form's bottom padding in sync with the bar.
+- Mobile first. The order page relies on the fixed `OrderFormMobileBar` (safe-area padding) below `lg` and a sticky summary aside at `lg+`. Keep the bottom spacer after the footer (`components/site-shell.tsx`, `/objednavka` only) in sync with the bar's height.
 - Design for these viewports: 375×812, 390×844, 768×1024, 1024×768, 1440×900. No horizontal scroll.
 - No hover-only controls. Pair `group-hover:` reveals with `group-focus-within:` / `focus-visible:` (see the photo-remove button, roadmap UX-7).
 
