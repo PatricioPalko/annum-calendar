@@ -38,7 +38,7 @@ Base ref: `$ARGUMENTS` (default `main`).
 
 ### 3. Build output inspection
 
-- Route table: the `/`, `/objednavka`, `/pre-firmy` and legal pages should be `○`. `/admin`, `/objednavka/dakujeme`, `/objednavka/platba-zrusena` and all `/api/*` should be `ƒ`.
+- Route table: `/`, `/objednavka`, `/objednavka/dakujeme` and `/admin/login` should be `○`. `/admin` and all `/api/*` should be `ƒ`.
 - `node -p "require('./.next/prerender-manifest.json').routes['/']"`: if `initialRevalidateSeconds` is `false` and the homepage still renders delivery batches server-side, flag N-1 (content frozen at build) and state which batch is baked in: `grep -o "[0-9]\{1,2\}\. [0-9]\{1,2\}\. 20[0-9][0-9]" .next/server/app/index.html | sort -u`.
 - Bundle leaks: `grep -rlE "SUPABASE_SECRET_KEY|RESEND_API_KEY|UPLOAD_SIGNING_SECRET|TURNSTILE_SECRET_KEY|CRON_SECRET|BANK_ACCOUNT_IBAN" .next/static` must return nothing. Report variable names only. Note whether discount codes still appear (M-4, known).
 

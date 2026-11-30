@@ -40,7 +40,7 @@ export function DeliveryWavesSection() {
             <div className="hidden grid-cols-[1.4fr_0.9fr_0.9fr] gap-3 border-b border-white/10 bg-white/5 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-[#FFF7F4]/55 sm:grid sm:px-5 sm:text-sm">
               <span>Várka</span>
               <span>Objednávka do</span>
-              <span>Na odber do</span>
+              <span>Pripravené do</span>
             </div>
 
             <ul className="divide-y divide-white/10">

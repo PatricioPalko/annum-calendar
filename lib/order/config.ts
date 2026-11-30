@@ -35,7 +35,6 @@ export const ORDER_SHARED_INCLUSIONS = [
 export const BASIC_PRICING_FEATURES = [
   "A3 fotokalendár s vašimi fotkami na 12 mesiacov",
   "Profesionálne rozloženie fotiek a príprava na tlač",
-  "Pekné zabalenie",
   "Bez zvýraznených menín a narodenín",
 ] as const;
 

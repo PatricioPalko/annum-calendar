@@ -71,7 +71,7 @@ if (error || !user || !isAdminEmail(user.email)) return 401;
 
 ## Transport, headers, third parties
 
-- Global headers in `next.config.ts`: HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. There is no CSP yet (L-6). When adding a third-party origin, list it for the future CSP.
+- Global headers in `next.config.ts`: Content-Security-Policy, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. The CSP has no nonces (they would make every page dynamic), so it allows `'unsafe-inline'` scripts but only the listed origins. Any new third-party origin must be added to the CSP there, and Zod runs `jitless` (`lib/schema.ts`) because `eval` is blocked.
 - Admin mutations rely on the Origin/Referer check. Same-origin `fetch` GETs send only `Referer`, so don't set `referrerPolicy: "no-referrer"` on admin requests.
 - Third-party scripts: Cookiebot (auto-blocking), GA4 (consent-gated) and Turnstile. Adding any other needs approval.
 

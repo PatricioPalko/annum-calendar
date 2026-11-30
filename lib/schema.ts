@@ -7,6 +7,11 @@ import { PAYMENT_METHODS } from "@/helpers/payment-method";
 import { normalizePhone } from "@/helpers/phone";
 import { MEMORY_SET_LABEL, MAX_BIRTHDAY_NAME_LENGTH, MAX_DEDICATION_LENGTH, MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
 import { z } from "zod";
+
+// The CSP (next.config.ts) disallows eval. Without this, Zod probes
+// `new Function` on first parse and the browser reports a CSP violation.
+z.config({ jitless: true });
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const birthdaySchema = z

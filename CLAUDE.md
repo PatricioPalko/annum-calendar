@@ -40,7 +40,7 @@ app/                      routes (App Router)
   api/orders/             create order (+ old pay link → /)   api/uploads/  sign + finalize photo uploads
   api/admin/              admin-only actions (own auth checks)
   api/cron/                scheduled jobs (secret-protected, called by GitHub Actions)
-  api/health/, api/business-inquiry/, letak/ (QR redirect), pre-firmy/, legal pages, robots/manifest
+  api/health/, api/discount-codes/, letak/ (QR redirect), robots/manifest
 components/sections/      landing sections + order-form + order-form-components
 components/ui/            shadcn primitives (Button, Field, Dialog, typography, PriceWithVat…)
 components/admin/         admin table, actions

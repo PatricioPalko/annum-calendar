@@ -15,7 +15,7 @@ paths:
 
 Follow the sequence the existing handlers use (`app/api/orders/route.ts`, `app/api/uploads/*/route.ts`):
 
-1. **Rate limit**: `consumeRateLimit(scope, getClientIp(request), { windowMs, max })` from `lib/rate-limit.ts`, returning `rateLimitResponse()` as 429. Existing scopes: `orders-create`, `orders-pay`, `upload-sign`, `upload-finalize`, `business-inquiry`, `discount-code`. Every new public endpoint needs its own scope.
+1. **Rate limit**: `consumeRateLimit(scope, getClientIp(request), { windowMs, max })` from `lib/rate-limit.ts`, returning `rateLimitResponse()` as 429. Existing scopes: `orders-create`, `orders-pay`, `upload-sign`, `upload-finalize`, `discount-code`. Every new public endpoint needs its own scope.
 2. **Config check** for the env vars the handler needs. Log `XYZ_CONFIG_ERROR` and return a generic 500 Slovak message.
 3. **Parse the body** inside `try/catch` and return 400 on malformed JSON. Several existing handlers don't do this yet (L-2); don't copy that.
 4. **Validate** with a Zod `safeParse` and return `{ message, errors: parsed.error.flatten() }` with 400.
@@ -56,7 +56,6 @@ GET handlers must not mutate state. (`GET /api/orders/[orderCode]/pay` only redi
   - `sendOrderReceivedEmails`: customer confirmation with payment instructions (bank transfer or cash) plus admin notification.
   - `sendOrderFulfillmentEmail`: ready for pickup.
   - `sendAdminAlertEmail`: operator alerts (failed email retry, server errors), ids only.
-  - `sendBusinessInquiryEmail`.
 - An email failure must **never** undo or block an order. Order emails run via `after()` in `resendMissingOrderEmails` (`lib/order-notifications.ts`), which records `customer_confirmed_at` / `admin_notified_at`; unsent ones show a warning and an "Odoslať znova" button in `/admin`.
 - When computing the price breakdown, goods − discount + delivery must equal the total (review N-3, fixed in `lib/order-notifications.ts`).
 - Never send to real addresses while developing or testing. Claude must not trigger any send.
@@ -75,4 +74,4 @@ No payment provider and no carrier: personal pickup only, bank transfer or cash 
 
 ## Health endpoints
 
-`/api/health` is a public liveness check. `/api/health/deep` checks the DB, storage and the Resend config and is currently public (L-5). Don't add more checks that call paid APIs or reveal configuration.
+`/api/health` is a public liveness check. `/api/health/deep` checks the DB, storage and the Resend config and requires `Authorization: Bearer ${CRON_SECRET}` (`hasCronSecret` in `lib/cron-auth.ts`, shared with the cron route). Don't add checks that call paid APIs.

@@ -167,17 +167,6 @@ export function PricingSection() {
           );
         })}
       </div>
-
-      <p className="mx-2 mt-6 max-w-2xl text-center text-sm font-medium leading-6 text-[#3E0F28]/60 sm:mx-auto">
-          Pre firmy a objednávky od 10 kusov s logom pripravíme ponuku na mieru —{" "}
-        <Link
-          href="/pre-firmy"
-          className="rounded-sm font-bold text-[#FC5A61] underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#FC5A61]/30"
-        >
-          nezáväzná ponuka pre firmy
-        </Link>
-        .
-      </p>
     </section>
   );
 }

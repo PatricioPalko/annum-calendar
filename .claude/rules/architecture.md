@@ -24,6 +24,7 @@ Code is split by *where it may run*, not by layer folders. Respect these boundar
 - `lib/upload-finalize-token.ts`
 - `lib/discount-codes.ts` (the codes themselves)
 - `lib/rate-limit.ts`
+- `lib/cron-auth.ts` (uses `node:crypto`)
 - `lib/health-checks.ts`
 - `lib/error-reporting.ts`
 - `lib/env.ts`

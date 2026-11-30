@@ -1,7 +1,7 @@
-import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { OFFLINE_PAYMENT_STATUS } from "@/helpers/payment-method";
+import { hasCronSecret } from "@/lib/cron-auth";
 import { sendAdminAlertEmail } from "@/lib/order-emails";
 import { resendMissingOrderEmails } from "@/lib/order-notifications";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -14,17 +14,6 @@ const MIN_AGE_MS = 5 * 60 * 1000;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const BATCH_SIZE = 20;
 const HOUR_MS = 60 * 60 * 1000;
-
-function isAuthorized(request: Request, secret: string) {
-  const header = request.headers.get("authorization") ?? "";
-  const expected = `Bearer ${secret}`;
-
-  // Hash both sides so timingSafeEqual gets equal-length buffers.
-  const digest = (value: string) =>
-    crypto.createHash("sha256").update(value).digest();
-
-  return crypto.timingSafeEqual(digest(header), digest(expected));
-}
 
 async function alertRetryFailed(orderId: string) {
   try {
@@ -60,7 +49,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Not configured." }, { status: 503 });
   }
 
-  if (!isAuthorized(request, secret)) {
+  if (!hasCronSecret(request, secret)) {
     return NextResponse.json({ message: "Unauthorized." }, { status: 401 });
   }
 

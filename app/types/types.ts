@@ -7,7 +7,7 @@ export const calendarTypesValues = ["basic", "premium", "memory", "business"] as
 
 export type CalendarTypes = (typeof calendarTypesValues)[number];
 
-/** Typy dostupné v objednávkovom formulári (bez Business — ten ide cez /pre-firmy). */
+/** Typy dostupné v objednávkovom formulári (Business je len pri starších objednávkach). */
 export const orderableCalendarTypesValues = [
   "basic",
   "premium",

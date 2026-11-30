@@ -142,7 +142,9 @@ export async function GET(request: Request, { params }: RouteParams) {
     );
   }
 
-  const exportPhotos = await mapWithConcurrencyLimit(
+  const failedPhotoNumbers: number[] = [];
+
+  const exportedPhotos = await mapWithConcurrencyLimit(
     photos,
     CONVERT_CONCURRENCY,
     async (photo, index) => {
@@ -152,11 +154,23 @@ export async function GET(request: Request, { params }: RouteParams) {
         .from(BUCKET)
         .download(photo.path);
 
-      if (error || !data) {
-        throw new Error(`Nepodarilo sa stiahnuť fotku: ${photo.path}`);
-      }
+      let converted: Awaited<ReturnType<typeof convertImageToJpg>>;
 
-      const converted = await convertImageToJpg(await data.arrayBuffer());
+      try {
+        if (error || !data) {
+          throw error ?? new Error("Empty download");
+        }
+
+        converted = await convertImageToJpg(await data.arrayBuffer());
+      } catch (photoError) {
+        console.error("ADMIN_DOWNLOAD_PHOTO_ERROR:", {
+          orderId: order.id,
+          photoNumber: index + 1,
+          error: photoError,
+        });
+        failedPhotoNumbers.push(index + 1);
+        return null;
+      }
 
       photosFolder.file(fileName, converted.buffer);
 
@@ -182,6 +196,22 @@ export async function GET(request: Request, { params }: RouteParams) {
         processed: true,
       };
     },
+  );
+
+  // Never hand out (and mark as downloaded) an order with photos missing.
+  if (failedPhotoNumbers.length > 0) {
+    const numbers = failedPhotoNumbers.sort((a, b) => a - b).join(", ");
+
+    return NextResponse.json(
+      {
+        message: `Podklady sa nepodarilo pripraviť: ${failedPhotoNumbers.length === 1 ? "fotka" : "fotky"} č. ${numbers} z ${photos.length} ${failedPhotoNumbers.length === 1 ? "chýba" : "chýbajú"} v úložisku alebo ${failedPhotoNumbers.length === 1 ? "je poškodená" : "sú poškodené"}. Objednávka ostáva nestiahnutá.`,
+      },
+      { status: 422 },
+    );
+  }
+
+  const exportPhotos = exportedPhotos.filter(
+    (photo): photo is NonNullable<typeof photo> => photo !== null,
   );
 
   const exportData = buildOrderExportData(order, exportPhotos);

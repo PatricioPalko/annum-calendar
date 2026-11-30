@@ -20,10 +20,14 @@ export function getGaMeasurementId() {
 }
 
 // Same condition as CookiebotScript: the banner is production-only.
-export function isAnalyticsConsentRequired() {
+export function isCookiebotEnabled() {
   const cookiebotId = process.env.NEXT_PUBLIC_COOKIEBOT_ID?.trim();
 
   return Boolean(cookiebotId) && process.env.NODE_ENV === "production";
+}
+
+export function isAnalyticsConsentRequired() {
+  return isCookiebotEnabled();
 }
 
 function canTrack() {

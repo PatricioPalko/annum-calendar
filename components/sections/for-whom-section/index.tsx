@@ -1,4 +1,4 @@
-import { Briefcase, Heart, Home, Users } from "lucide-react";
+import { Heart, Home, Users } from "lucide-react";
 import Link from "next/link";
 
 import { Heading, SectionLabel, Text } from "@/components/ui/typography";
@@ -21,13 +21,6 @@ const audiences = [
     title: "Pre celú rodinu a blízkych",
     description: "Deti, vnúčatá, rodina a spoločné chvíle rozložené v jednotlivých mesiacoch.",
   },
-  {
-    icon: Briefcase,
-    title: "Pre firmy od 10 ks",
-    description: "Kalendáre pre tím alebo klientov — nezáväzná ponuka na mieru.",
-    href: "/pre-firmy" as const,
-    linkLabel: "Nezáväzná ponuka pre firmy",
-  },
 ] as const;
 
 export function ForWhomSection() {
@@ -48,7 +41,7 @@ export function ForWhomSection() {
           </Text>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 sm:mt-10 md:grid-cols-3">
           {audiences.map((item) => {
             const Icon = item.icon;
 

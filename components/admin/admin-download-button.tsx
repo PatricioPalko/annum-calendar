@@ -36,14 +36,13 @@ export function AdminDownloadButton({
       const response = await fetch(`/api/admin/orders/${orderId}/download`);
 
       if (!response.ok) {
-        const errorText = await response.text().catch(() => "");
+        const body = (await response.json().catch(() => null)) as {
+          message?: string;
+        } | null;
 
-        console.error("ADMIN_DOWNLOAD_ERROR:", {
-          status: response.status,
-          errorText,
-        });
-
-        throw new Error("Download failed");
+        console.error("ADMIN_DOWNLOAD_ERROR:", { status: response.status });
+        window.alert(body?.message ?? "Podklady sa nepodarilo stiahnuť.");
+        return;
       }
 
       const blob = await response.blob();
@@ -60,6 +59,8 @@ export function AdminDownloadButton({
       window.URL.revokeObjectURL(url);
 
       router.refresh();
+    } catch {
+      window.alert("Podklady sa nepodarilo stiahnuť. Skontrolujte pripojenie.");
     } finally {
       setIsDownloading(false);
     }

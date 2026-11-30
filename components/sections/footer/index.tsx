@@ -14,7 +14,6 @@ const footerNavigationLinks = [
 
 const footerPageLinks = [
   { label: "Objednať fotokalendár", href: "/objednavka" },
-  { label: "Firemný fotokalendár", href: "/pre-firmy" },
 ];
 
 const contactEmail = "info@annum.sk";
@@ -84,7 +83,7 @@ export function Footer() {
           </p>
 
           <div className="mt-3 flex flex-col gap-2">
-            <CookieSettingsButton className="w-fit text-left text-sm font-bold text-[#3E0F28]/65 transition hover:text-[#FC5A61]" />
+            <CookieSettingsButton className="w-fit cursor-pointer rounded-sm text-left text-sm font-bold text-[#3E0F28]/65 transition hover:text-[#FC5A61] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#FC5A61]/30" />
           </div>
         </div>
       </div>
@@ -93,11 +92,6 @@ export function Footer() {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 text-xs font-medium text-[#3E0F28]/45 md:flex-row md:items-center md:justify-between md:px-6">
           <p suppressHydrationWarning>
             © {new Date().getFullYear()} Annum. Všetky práva vyhradené.
-          </p>
-
-          <p className="text-[11px] text-[#3E0F28]/35">
-            LAETAS s. r. o. · IČO 57 810 133 · Personalizované kalendáre z
-            fotiek · Košice · Slovensko
           </p>
         </div>
       </div>
