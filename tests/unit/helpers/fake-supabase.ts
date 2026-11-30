@@ -1,8 +1,8 @@
 /**
  * Minimal in-memory stand-in for the supabase-js query builder, covering the
  * chains used by the order and payment code: select / insert / update /
- * delete with eq / neq / is / lt / gt / or (`col.is.null` and `col.eq.value`
- * terms) filters, order / limit, `.select()` returning rows, `.single()`,
+ * delete with eq / neq / in / is / lt / gt / or (`col.is.null` and
+ * `col.eq.value` terms) filters, order / limit, `.select()` returning rows, `.single()`,
  * `.maybeSingle()` and awaiting the builder directly.
  *
  * Each terminal call applies its filters and mutation in one synchronous step,
@@ -63,6 +63,11 @@ class FakeQuery {
 
   neq(column: string, value: unknown) {
     this.filters.push((row) => row[column] !== value);
+    return this;
+  }
+
+  in(column: string, values: unknown[]) {
+    this.filters.push((row) => values.includes(row[column]));
     return this;
   }
 
@@ -201,6 +206,8 @@ class FakeQuery {
 export function createFakeSupabase() {
   const tables: Record<string, Row[]> = { orders: [] };
   const storageRemove: Array<string[]> = [];
+  /** Objects in the photo bucket, by path. Missing paths fail to download. */
+  const storageObjects = new Map<string, Uint8Array>();
   let failNextQueryWith: string | null = null;
   let idCounter = 0;
   const nextId = () => `generated-${++idCounter}`;
@@ -219,6 +226,13 @@ export function createFakeSupabase() {
             storageRemove.push(paths);
             return { data: [], error: null };
           },
+          async download(path: string) {
+            const bytes = storageObjects.get(path);
+
+            return bytes
+              ? { data: new Blob([bytes as BlobPart]), error: null }
+              : { data: null, error: { message: "Object not found" } };
+          },
         };
       },
     },
@@ -228,6 +242,7 @@ export function createFakeSupabase() {
     client,
     tables,
     storageRemove,
+    storageObjects,
     /** Makes the next `from()` query return a database error. */
     failNextQuery(message = "simulated database error") {
       failNextQueryWith = message;
@@ -235,6 +250,7 @@ export function createFakeSupabase() {
     reset() {
       tables.orders = [];
       storageRemove.length = 0;
+      storageObjects.clear();
       failNextQueryWith = null;
       idCounter = 0;
     },

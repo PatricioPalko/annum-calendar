@@ -1,6 +1,6 @@
 ---
 description: Order creation, pricing, and offline payment methods
-globs: app/api/orders/**/*.ts,lib/order*.ts,lib/order/**/*.ts,helpers/discount-codes.ts,helpers/delivery.ts,helpers/payment-method.ts
+globs: app/api/orders/**/*.ts,lib/order*.ts,lib/order/**/*.ts,helpers/discount-codes.ts,lib/discount-codes.ts,app/api/discount-codes/**/*.ts,helpers/delivery.ts,helpers/payment-method.ts
 alwaysApply: false
 ---
 

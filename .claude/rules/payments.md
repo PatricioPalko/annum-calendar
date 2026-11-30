@@ -39,7 +39,7 @@ The shop takes orders from family and friends only. **There is no online payment
 - Variants: `basic`, `premium`, `memory` (Memory set). `business` exists only for the B2B inquiry and is not orderable online.
 - Quantity is 1–200. Pricing tiers: 1–2 at the single price, 3–4 at the 3-pack unit price, 5+ at the 5-pack unit price.
 - Premium and Memory set allow birthdays and namedays. Only Memory set allows dedications, exactly one entry per calendar (may be empty).
-- Delivery: personal pickup in Košice only, 0 €. Discount code: `ANNUM20` (20 %).
+- Delivery: personal pickup in Košice only, 0 €. Discount code: `ANNUM20` (20 %), defined only in `lib/discount-codes.ts` and checked by the form via `POST /api/discount-codes`.
 - Payment: `bank_transfer` or `cash`, chosen in the form (no default), stored in `orders.payment_method` (migration `20261119_order_payment_method.sql`).
 - Delivery batch: `getDeliveryWaveForDate` at order creation is stored as `delivery_wave_key` ("ready for pickup by").
 - The old pay link `GET /api/orders/[orderCode]/pay` only redirects to `/`, so links in older emails keep working.

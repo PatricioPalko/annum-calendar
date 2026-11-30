@@ -1,4 +1,5 @@
 import type { OrderableCalendarTypes } from "@/app/types/types";
+import { OrderSubmitError } from "@/helpers/order-submit-error";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 const BUCKET = "calendar-uploads";
@@ -60,24 +61,6 @@ export type OrderPhotoUploadProgress = {
   uploaded: number;
   total: number;
 };
-
-export type OrderPhotoUploadErrorReason = "sign" | "upload" | "finalize";
-
-export class OrderPhotoUploadError extends Error {
-  readonly reason: OrderPhotoUploadErrorReason;
-  readonly status?: number;
-
-  constructor(
-    message: string,
-    reason: OrderPhotoUploadErrorReason,
-    status?: number,
-  ) {
-    super(message);
-    this.name = "OrderPhotoUploadError";
-    this.reason = reason;
-    this.status = status;
-  }
-}
 
 type UploadOrderPhotosParams = {
   firstName: string;
@@ -166,13 +149,18 @@ async function signUploads(params: {
   });
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    console.error("SIGN_UPLOADS_ERROR:", response.status, errorText);
+    const body = (await response.json().catch(() => null)) as {
+      errors?: unknown;
+    } | null;
+    console.error("SIGN_UPLOADS_ERROR:", response.status);
 
-    throw new OrderPhotoUploadError(
+    // A 400 without field errors is the failed Turnstile check.
+    const isVerificationError = response.status === 400 && !body?.errors;
+
+    throw new OrderSubmitError(
       "Nepodarilo sa pripraviť upload fotiek.",
-      "sign",
-      response.status,
+      isVerificationError ? "verification" : "sign",
+      { status: response.status },
     );
   }
 
@@ -271,7 +259,7 @@ async function uploadMissingPhotos(
   );
 
   if (failedCount > 0) {
-    throw new OrderPhotoUploadError(
+    throw new OrderSubmitError(
       `Nepodarilo sa nahrať ${failedCount} z ${total} fotiek.`,
       "upload",
     );
@@ -312,14 +300,26 @@ export async function uploadOrderPhotos({
 
   await uploadMissingPhotos(session, onProgress);
 
-  const finalized = await finalizeUploadedPhotos({
-    storageFolder: session.signed.storageFolder,
-    orderNumber: session.signed.orderNumber,
-    orderCode: session.signed.orderCode,
-    photos: session.uploaded.filter(
-      (photo): photo is UploadedPhoto => photo !== undefined,
-    ),
-  });
+  let finalized: FinalizeUploadsResponse;
+
+  try {
+    finalized = await finalizeUploadedPhotos({
+      storageFolder: session.signed.storageFolder,
+      orderNumber: session.signed.orderNumber,
+      orderCode: session.signed.orderCode,
+      photos: session.uploaded.filter(
+        (photo): photo is UploadedPhoto => photo !== undefined,
+      ),
+    });
+  } catch (error) {
+    // The server rejected this upload (e.g. a photo is missing in storage), so
+    // reusing it would fail again; the next attempt starts a fresh upload.
+    if (error instanceof OrderSubmitError && error.status === 400) {
+      sessionRef.current = null;
+    }
+
+    throw error;
+  }
 
   return {
     orderNumber: session.signed.orderNumber,
@@ -350,13 +350,12 @@ export async function finalizeUploadedPhotos(params: {
   });
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    console.error("FINALIZE_UPLOADS_ERROR:", response.status, errorText);
+    console.error("FINALIZE_UPLOADS_ERROR:", response.status);
 
-    throw new OrderPhotoUploadError(
+    throw new OrderSubmitError(
       "Nepodarilo sa overiť fotky po nahratí.",
       "finalize",
-      response.status,
+      { status: response.status },
     );
   }
 

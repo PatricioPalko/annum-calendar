@@ -6,7 +6,10 @@ import {
   type QuantityOption,
 } from "@/app/types/types";
 import { getDeliveryPrice } from "@/helpers/delivery";
-import { getDiscountAmount } from "@/helpers/discount-codes";
+import {
+  getDiscountAmount,
+  type DiscountCode,
+} from "@/helpers/discount-codes";
 import { PriceWithVat } from "@/components/ui/price-with-vat";
 import { Button } from "@/components/ui/button";
 import type { OrderPhotoUploadProgress } from "@/lib/upload-order-photos";
@@ -16,7 +19,7 @@ type OrderFormMobileBarProps = {
   type: CalendarTypes;
   quantityOption: QuantityOption;
   customQuantity?: number;
-  discountCode?: string;
+  appliedDiscount?: DiscountCode | null;
   isSubmitting: boolean;
   submitDisabled?: boolean;
   /** Set while photos upload after submit. */
@@ -28,13 +31,13 @@ export function OrderFormMobileBar({
   type,
   quantityOption,
   customQuantity,
-  discountCode = "",
+  appliedDiscount = null,
   isSubmitting,
   submitDisabled = false,
   uploadProgress = null,
 }: OrderFormMobileBarProps) {
   const price = getCalendarPrice({ type, quantityOption, customQuantity });
-  const discount = getDiscountAmount(price.totalPrice, discountCode);
+  const discount = getDiscountAmount(price.totalPrice, appliedDiscount);
   const deliveryPrice = getDeliveryPrice();
   const totalPrice =
     discount.finalPrice !== null ? discount.finalPrice + deliveryPrice : null;

@@ -22,6 +22,7 @@ Code is split by *where it may run*, not by layer folders. Respect these boundar
 - `lib/order-notifications.ts`
 - `lib/order-export.ts`
 - `lib/upload-finalize-token.ts`
+- `lib/discount-codes.ts` (the codes themselves)
 - `lib/rate-limit.ts`
 - `lib/health-checks.ts`
 - `lib/error-reporting.ts`
@@ -52,7 +53,7 @@ Code is split by *where it may run*, not by layer folders. Respect these boundar
 - `lib/seo.ts`
 - `lib/legal.ts`
 
-Never put secrets, unreleased codes or internal-only data in a shared module. Discount codes already leak this way (roadmap M-4); don't add more.
+Never put secrets, unreleased codes or internal-only data in a shared module. Discount codes live in `lib/discount-codes.ts`; the form checks them via `POST /api/discount-codes` (M-8).
 
 ## Single sources of truth
 
@@ -62,7 +63,7 @@ Reuse these. Never re-implement them.
 | --- | --- |
 | Calendar price per variant and quantity | `getCalendarPrice` in `app/types/types.ts` |
 | Delivery price (personal pickup, 0 €; the only method) | `getDeliveryPrice` in `helpers/delivery.ts` |
-| Discount math (code `ANNUM20`) | `getDiscountAmount` in `helpers/discount-codes.ts` |
+| Discount math | `getDiscountAmount` in `helpers/discount-codes.ts`; codes (`ANNUM20`) via `findDiscountCode` in `lib/discount-codes.ts` (server only) |
 | Payment methods, `offline` status, which orders admin may fulfil | `helpers/payment-method.ts` |
 | Order code and storage folder format | `helpers/order-code.ts` |
 | Photo and dedication limits, Memory set prices | `lib/order/config.ts` |

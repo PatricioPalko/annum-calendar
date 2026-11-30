@@ -10,13 +10,16 @@ import { Input } from "@/components/ui/input";
 import { PriceWithVat } from "@/components/ui/price-with-vat";
 import { Heading, SectionLabel } from "@/components/ui/typography";
 import { getDeliveryLabel, getDeliveryPrice } from "@/helpers/delivery";
-import { getDiscountAmount } from "@/helpers/discount-codes";
+import {
+  getDiscountAmount,
+  type DiscountCode,
+} from "@/helpers/discount-codes";
 import {
   getPaymentMethodLabel,
   type PaymentMethod,
 } from "@/helpers/payment-method";
 import { cn } from "@/lib/utils";
-import { Check, Tag, X } from "lucide-react";
+import { Check, Loader2, Tag, X } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   orderFormPriceTotalClassName,
@@ -30,9 +33,12 @@ type PriceSummaryProps = {
   selectedPhotosQuantity?: number;
   paymentMethod?: PaymentMethod;
   onQuantityChange?: (quantity: 3 | 5) => void;
+  /** Text in the code field. */
   discountCode?: string;
-  discountCodeError?: string;
-  discountCodeTouched?: boolean;
+  /** Code confirmed by POST /api/discount-codes. */
+  appliedDiscount?: DiscountCode | null;
+  discountCodeError?: string | null;
+  isCheckingDiscountCode?: boolean;
   onDiscountCodeChange?: (value: string) => void;
   onDiscountCodeApply?: () => void;
   onDiscountCodeClear?: () => void;
@@ -46,10 +52,11 @@ export function PriceSummary({
   paymentMethod,
   onQuantityChange,
   discountCode = "",
+  appliedDiscount = null,
   discountCodeError,
+  isCheckingDiscountCode = false,
   onDiscountCodeChange,
   onDiscountCodeClear,
-  discountCodeTouched = false,
   onDiscountCodeApply,
 }: PriceSummaryProps) {
   // ── business logic (unchanged) ──────────────────────────────────────────
@@ -60,7 +67,7 @@ export function PriceSummary({
   const originalTotalPrice = price.totalPrice;
   const savedAmount = price.savedAmount;
 
-  const discount = getDiscountAmount(originalTotalPrice, discountCode);
+  const discount = getDiscountAmount(originalTotalPrice, appliedDiscount);
   const deliveryPrice = getDeliveryPrice();
   const deliveryLabel = getDeliveryLabel();
 
@@ -337,12 +344,23 @@ export function PriceSummary({
                     onChange={(e) =>
                       onDiscountCodeChange(e.target.value.toUpperCase())
                     }
+                    onKeyDown={(event) => {
+                      // Enter applies the code instead of submitting the order.
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+
+                        if (hasDiscountCode && !isCheckingDiscountCode) {
+                          onDiscountCodeApply?.();
+                        }
+                      }
+                    }}
                     placeholder="Zadajte kód"
                     autoComplete="off"
                     className="h-10 flex-1 uppercase"
-                    aria-invalid={Boolean(
-                      discountCodeTouched && discountCodeError,
-                    )}
+                    aria-invalid={Boolean(discountCodeError)}
+                    aria-describedby={
+                      discountCodeError ? "discountCode-error" : undefined
+                    }
                   />
                   {onDiscountCodeApply && (
                     <Button
@@ -351,14 +369,25 @@ export function PriceSummary({
                       onClick={onDiscountCodeApply}
                       size="sm"
                       className="h-10 px-4"
-                      disabled={!hasDiscountCode}
+                      disabled={!hasDiscountCode || isCheckingDiscountCode}
                     >
-                      Použiť
+                      {isCheckingDiscountCode ? (
+                        <Loader2
+                          className="size-4 animate-spin"
+                          aria-label="Overujem kód"
+                        />
+                      ) : (
+                        "Použiť"
+                      )}
                     </Button>
                   )}
                 </div>
-                {discountCodeTouched && discountCodeError && (
-                  <p className="mt-1.5 text-xs font-semibold text-destructive">
+                {discountCodeError && (
+                  <p
+                    id="discountCode-error"
+                    role="alert"
+                    className="mt-1.5 text-xs font-semibold text-destructive"
+                  >
                     {discountCodeError}
                   </p>
                 )}

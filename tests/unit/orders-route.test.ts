@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCalendarPrice } from "@/app/types/types";
 import { getDeliveryPrice } from "@/helpers/delivery";
 import { getDiscountAmount } from "@/helpers/discount-codes";
+import { findDiscountCode } from "@/lib/discount-codes";
 import { createFinalizeToken } from "@/lib/upload-finalize-token";
 
 const mocks = await vi.hoisted(async () => {
@@ -111,7 +112,7 @@ async function expectRejected(body: unknown, field: string) {
 
 function expectedTotal(type: "basic" | "premium" | "memory", quantity: 1 | 3 | 5, code?: string) {
   const goods = getCalendarPrice({ type, quantityOption: quantity }).totalPrice;
-  const discounted = getDiscountAmount(goods, code).finalPrice;
+  const discounted = getDiscountAmount(goods, findDiscountCode(code)).finalPrice;
 
   return discounted === null ? null : discounted + getDeliveryPrice();
 }

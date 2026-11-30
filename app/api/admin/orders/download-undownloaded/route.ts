@@ -13,6 +13,9 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const BUCKET = "calendar-uploads";
+// Converted photos stay in memory until the ZIP is streamed, so one export is
+// capped (about three full orders); the rest follow on the next click.
+const MAX_PHOTOS_PER_EXPORT = 150;
 
 type UploadedPhoto = {
   name: string;
@@ -100,76 +103,104 @@ export async function GET(request: Request) {
 
   const zip = new JSZip();
   const successfullyExportedOrderIds: string[] = [];
+  const skippedOrderIds: string[] = [];
+  let exportedPhotoCount = 0;
+  let remainingOrderCount = 0;
 
-  for (const order of orders) {
-    const orderFolder = zip.folder(toOrderFileName(order.order_code ?? order.id));
-
-    if (!orderFolder) {
-      continue;
-    }
-
+  for (const [orderIndex, order] of orders.entries()) {
     const photos = (order.photos ?? []) as UploadedPhoto[];
-    const photosFolder = orderFolder.folder("photos");
 
-    if (!photosFolder) {
-      continue;
+    if (
+      successfullyExportedOrderIds.length > 0 &&
+      exportedPhotoCount + photos.length > MAX_PHOTOS_PER_EXPORT
+    ) {
+      remainingOrderCount = orders.length - orderIndex;
+      break;
     }
 
-    const exportPhotos = [];
+    let exportedFiles: Array<{ fileName: string; buffer: Buffer }>;
+    let exportPhotos;
 
-    for (const [index, photo] of photos.entries()) {
-      const fileName = getExportPhotoFileName(photo.name, index);
+    try {
+      // An order goes into the ZIP only with every photo: a partial export
+      // marked as downloaded would hide the missing photos from the operator.
+      const results = [];
 
-      const { data, error } = await supabaseAdmin.storage
-        .from(BUCKET)
-        .download(photo.path);
+      for (const [index, photo] of photos.entries()) {
+        const fileName = getExportPhotoFileName(photo.name, index);
 
-      if (error || !data) {
-        console.error("BULK_DOWNLOAD_PHOTO_ERROR:", {
-          orderId: order.id,
-          path: photo.path,
-          error,
+        const { data, error } = await supabaseAdmin.storage
+          .from(BUCKET)
+          .download(photo.path);
+
+        if (error || !data) {
+          throw new Error(`Photo ${index + 1} could not be downloaded.`);
+        }
+
+        const converted = await convertImageToJpg(await data.arrayBuffer());
+
+        results.push({
+          file: { fileName, buffer: converted.buffer },
+          meta: {
+            index: index + 1,
+            name: photo.name,
+            path: photo.path,
+            originalType: photo.type,
+            originalSize: photo.size,
+
+            type: "image/jpeg",
+            size: converted.buffer.length,
+            fileName,
+            localPath: `./photos/${fileName}`,
+
+            width: converted.width,
+            height: converted.height,
+            orientation:
+              converted.width >= converted.height ? "landscape" : "portrait",
+
+            processed: true,
+          },
         });
-
-        continue;
       }
 
-      const converted = await convertImageToJpg(await data.arrayBuffer());
-
-      photosFolder.file(fileName, converted.buffer);
-
-      const orientation =
-        converted.width >= converted.height ? "landscape" : "portrait";
-
-      exportPhotos.push({
-        index: index + 1,
-        name: photo.name,
-        path: photo.path,
-        originalType: photo.type,
-        originalSize: photo.size,
-
-        type: "image/jpeg",
-        size: converted.buffer.length,
-        fileName,
-        localPath: `./photos/${fileName}`,
-
-        width: converted.width,
-        height: converted.height,
-        orientation,
-
-        processed: true,
+      exportedFiles = results.map((result) => result.file);
+      exportPhotos = results.map((result) => result.meta);
+    } catch (error) {
+      console.error("BULK_DOWNLOAD_ORDER_SKIPPED:", {
+        orderId: order.id,
+        error,
       });
+      skippedOrderIds.push(order.id);
+      continue;
+    }
+
+    const orderFolder = zip.folder(
+      toOrderFileName(order.order_code ?? order.id),
+    );
+    const photosFolder = orderFolder?.folder("photos");
+
+    if (!orderFolder || !photosFolder) {
+      skippedOrderIds.push(order.id);
+      continue;
+    }
+
+    for (const file of exportedFiles) {
+      // JPEGs don't compress further; storing them saves time and memory.
+      photosFolder.file(file.fileName, file.buffer, { compression: "STORE" });
     }
 
     const exportData = buildOrderExportData(order, exportPhotos);
 
     orderFolder.file("order.json", JSON.stringify(exportData, null, 2));
     successfullyExportedOrderIds.push(order.id);
+    exportedPhotoCount += photos.length;
   }
 
   if (successfullyExportedOrderIds.length === 0) {
     return NextResponse.json(
-      { message: "Nepodarilo sa pripraviť žiadnu objednávku na export." },
+      {
+        message: `Nepodarilo sa pripraviť žiadnu objednávku na export. Objednávky s chýbajúcimi alebo poškodenými fotkami: ${skippedOrderIds.length}. Skúste ich stiahnuť jednotlivo.`,
+      },
       { status: 500 },
     );
   }
@@ -208,6 +239,10 @@ export async function GET(request: Request) {
     headers: {
       "Content-Type": "application/zip",
       "Content-Disposition": `attachment; filename="zaplatene-nestiahnute-objednavky.zip"`,
+      // Counts only, read by the admin button to report the result.
+      "X-Export-Exported": String(successfullyExportedOrderIds.length),
+      "X-Export-Skipped": String(skippedOrderIds.length),
+      "X-Export-Remaining": String(remainingOrderCount),
     },
   });
 }

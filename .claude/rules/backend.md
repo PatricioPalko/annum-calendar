@@ -15,7 +15,7 @@ paths:
 
 Follow the sequence the existing handlers use (`app/api/orders/route.ts`, `app/api/uploads/*/route.ts`):
 
-1. **Rate limit**: `consumeRateLimit(scope, getClientIp(request), { windowMs, max })` from `lib/rate-limit.ts`, returning `rateLimitResponse()` as 429. Existing scopes: `orders-create`, `orders-pay`, `upload-sign`, `upload-finalize`, `business-inquiry`. Every new public endpoint needs its own scope.
+1. **Rate limit**: `consumeRateLimit(scope, getClientIp(request), { windowMs, max })` from `lib/rate-limit.ts`, returning `rateLimitResponse()` as 429. Existing scopes: `orders-create`, `orders-pay`, `upload-sign`, `upload-finalize`, `business-inquiry`, `discount-code`. Every new public endpoint needs its own scope.
 2. **Config check** for the env vars the handler needs. Log `XYZ_CONFIG_ERROR` and return a generic 500 Slovak message.
 3. **Parse the body** inside `try/catch` and return 400 on malformed JSON. Several existing handlers don't do this yet (L-2); don't copy that.
 4. **Validate** with a Zod `safeParse` and return `{ message, errors: parsed.error.flatten() }` with 400.

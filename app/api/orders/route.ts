@@ -18,6 +18,7 @@ import {
   isValidSlovakPhone,
   normalizePhone,
 } from "@/helpers/phone";
+import { findDiscountCode } from "@/lib/discount-codes";
 import { getDeliveryWaveForDate } from "@/lib/order/delivery-waves";
 import { sendAdminAlertEmail } from "@/lib/order-emails";
 import { resendMissingOrderEmails } from "@/lib/order-notifications";
@@ -258,7 +259,10 @@ export async function POST(request: Request) {
   // Personal pickup is the only delivery method.
   const deliveryPrice = getDeliveryPrice();
 
-  const discount = getDiscountAmount(price.totalPrice, values.discountCode);
+  const discount = getDiscountAmount(
+    price.totalPrice,
+    findDiscountCode(values.discountCode),
+  );
 
   const finalTotalPrice =
     discount.finalPrice === null ? null : discount.finalPrice + deliveryPrice;

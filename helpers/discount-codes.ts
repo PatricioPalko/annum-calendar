@@ -1,60 +1,34 @@
+/**
+ * Discount math, shared by the order route and the order form. The codes
+ * themselves live only on the server (`lib/discount-codes.ts`); the form gets
+ * a code's terms from `POST /api/discount-codes` after the customer applies it.
+ */
 export type DiscountCode = {
   code: string;
   type: "percent" | "fixed";
   value: number;
 };
 
-export const discountCodes: DiscountCode[] = [
-  {
-    code: "ANNUM20",
-    type: "percent",
-    value: 20,
-  },
-];
-
 export function normalizeDiscountCode(value?: string | null) {
   return value?.trim().toUpperCase() ?? "";
 }
 
-export function getDiscountCode(code?: string | null) {
-  const normalizedCode = normalizeDiscountCode(code);
-
-  if (!normalizedCode) {
-    return null;
-  }
-
-  return discountCodes.find((item) => item.code === normalizedCode) ?? null;
-}
-
 export function getDiscountAmount(
   totalPrice: number | null,
-  code?: string | null,
+  discount: DiscountCode | null | undefined,
 ) {
   if (totalPrice === null) {
     return {
-      code: normalizeDiscountCode(code),
+      code: discount?.code ?? "",
       isValid: false,
       discountAmount: 0,
       finalPrice: null,
     };
   }
 
-  const normalizedCode = normalizeDiscountCode(code);
-
-  if (!normalizedCode) {
-    return {
-      code: "",
-      isValid: false,
-      discountAmount: 0,
-      finalPrice: totalPrice,
-    };
-  }
-
-  const discount = getDiscountCode(normalizedCode);
-
   if (!discount) {
     return {
-      code: normalizedCode,
+      code: "",
       isValid: false,
       discountAmount: 0,
       finalPrice: totalPrice,
@@ -72,7 +46,7 @@ export function getDiscountAmount(
   );
 
   return {
-    code: normalizedCode,
+    code: discount.code,
     isValid: true,
     discountAmount,
     finalPrice: Math.max(totalPrice - discountAmount, 0),

@@ -16,9 +16,20 @@ import {
   FieldError,
   FieldGroup,
 } from "@/components/ui/field";
-import { getDiscountCode } from "@/helpers/discount-codes";
+import {
+  normalizeDiscountCode,
+  type DiscountCode,
+} from "@/helpers/discount-codes";
 import { getFinalQuantity } from "@/helpers/form";
 import { getOrderFormStepCompletion, getOrderFormStepCount } from "@/helpers/order-form-step-completion";
+import {
+  getOrderSubmitErrorMessage,
+  OrderSubmitError,
+} from "@/helpers/order-submit-error";
+import {
+  checkDiscountCode,
+  type DiscountCodeCheckResult,
+} from "@/lib/check-discount-code";
 import {
   clearOrderFormDraft,
   loadOrderFormDraft,
@@ -26,7 +37,6 @@ import {
 } from "@/lib/order-from-draft";
 import { OrderFormValues, orderSchema } from "@/lib/schema";
 import {
-  OrderPhotoUploadError,
   uploadOrderPhotos,
   type OrderPhotoUploadProgress,
   type OrderPhotoUploadSession,
@@ -75,10 +85,28 @@ const orderFormDefaultValues: OrderFormValues = {
 
 import { MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
 
-const SUBMIT_ERROR_MESSAGE =
-  "Objednávku sa nepodarilo odoslať. Skúste to prosím znova alebo nás kontaktujte.";
-const PHOTO_UPLOAD_ERROR_MESSAGE =
-  "Niektoré fotky sa nepodarilo nahrať. Skontrolujte pripojenie na internet a objednávku odošlite znova. Už nahraté fotky sa nebudú nahrávať znova.";
+function getDiscountCodeCheckOutcome(result: DiscountCodeCheckResult): {
+  discount: DiscountCode | null;
+  error: string | null;
+} {
+  switch (result.status) {
+    case "valid":
+      return { discount: result.discount, error: null };
+    case "invalid":
+      return { discount: null, error: "Zľavový kód nie je platný." };
+    case "rate_limited":
+      return {
+        discount: null,
+        error: "Príliš veľa pokusov. Skúste to prosím o niekoľko minút.",
+      };
+    case "error":
+      return {
+        discount: null,
+        error:
+          "Kód sa nepodarilo overiť. Skontrolujte pripojenie a skúste to znova.",
+      };
+  }
+}
 
 export default function OrderForm() {
   const router = useRouter();
@@ -121,15 +149,15 @@ export default function OrderForm() {
     ? `Nahrávam fotky ${uploadProgress.uploaded}/${uploadProgress.total}`
     : "Dokončujem...";
 
-  const [discountCodeTouched, setDiscountCodeTouched] = useState(false);
-
   const discountCode = form.watch("discountCode") ?? "";
-  const normalizedDiscountCode = discountCode.trim().toUpperCase();
-
-  const discountCodeError =
-    normalizedDiscountCode && !getDiscountCode(normalizedDiscountCode)
-      ? "Zľavový kód nie je platný."
-      : undefined;
+  // Discount confirmed by the server; the codes are not in the browser bundle.
+  const [appliedDiscount, setAppliedDiscount] = useState<DiscountCode | null>(
+    null,
+  );
+  const [discountCodeError, setDiscountCodeError] = useState<string | null>(
+    null,
+  );
+  const [isCheckingDiscountCode, setIsCheckingDiscountCode] = useState(false);
 
   const errors = form.formState.errors;
 
@@ -174,6 +202,35 @@ export default function OrderForm() {
   const contactStepNumber = deliveryStepNumber + 1;
   const noteStepNumber = contactStepNumber + 1;
 
+  async function applyDiscountCode(code: string) {
+    const requestedCode = normalizeDiscountCode(code);
+
+    if (!requestedCode) {
+      return;
+    }
+
+    setIsCheckingDiscountCode(true);
+    setDiscountCodeError(null);
+
+    const result = await checkDiscountCode(requestedCode);
+
+    setIsCheckingDiscountCode(false);
+
+    // The customer may have changed the code while it was being checked.
+    if (normalizeDiscountCode(form.getValues("discountCode")) !== requestedCode) {
+      return;
+    }
+
+    const outcome = getDiscountCodeCheckOutcome(result);
+    setAppliedDiscount(outcome.discount);
+    setDiscountCodeError(outcome.error);
+  }
+
+  function clearDiscountCodeState() {
+    setAppliedDiscount(null);
+    setDiscountCodeError(null);
+  }
+
   useEffect(() => {
     const draft = loadOrderFormDraft();
 
@@ -190,6 +247,21 @@ export default function OrderForm() {
           : (draft.types ?? orderFormDefaultValues.types),
       photos: [],
     });
+
+    // A code saved in the draft is applied again once the server confirms it.
+    const draftCode = normalizeDiscountCode(draft.discountCode);
+
+    if (draftCode) {
+      void checkDiscountCode(draftCode).then((result) => {
+        if (normalizeDiscountCode(form.getValues("discountCode")) !== draftCode) {
+          return;
+        }
+
+        const outcome = getDiscountCodeCheckOutcome(result);
+        setAppliedDiscount(outcome.discount);
+        setDiscountCodeError(outcome.error);
+      });
+    }
   }, [form]);
 
   useEffect(() => {
@@ -269,7 +341,7 @@ export default function OrderForm() {
     clearOrderFormDraft();
     form.reset(orderFormDefaultValues);
     resetTurnstile();
-    setDiscountCodeTouched(false);
+    clearDiscountCodeState();
     setSubmitError(null);
   }
 
@@ -339,7 +411,8 @@ export default function OrderForm() {
         paymentMethod: values.paymentMethod,
 
         marketingConsent: values.marketingConsent ?? false,
-        discountCode: values.discountCode?.trim() || undefined,
+        // Only a code the customer applied (and saw in the total) is sent.
+        discountCode: appliedDiscount?.code,
       };
 
       const response = await fetch("/api/orders", {
@@ -351,14 +424,18 @@ export default function OrderForm() {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
+        const body = (await response.json().catch(() => null)) as {
+          errors?: { fieldErrors?: Record<string, unknown> };
+        } | null;
 
         console.error("CREATE_ORDER_RESPONSE_ERROR:", {
           status: response.status,
-          errorText,
         });
 
-        throw new Error("Objednávku sa nepodarilo odoslať.");
+        throw new OrderSubmitError("Objednávku sa nepodarilo odoslať.", "order", {
+          status: response.status,
+          fields: Object.keys(body?.errors?.fieldErrors ?? {}),
+        });
       }
 
       const result = await response.json();
@@ -374,11 +451,7 @@ export default function OrderForm() {
       console.error("ORDER_SUBMIT_ERROR:", error);
 
       resetTurnstile();
-      setSubmitError(
-        error instanceof OrderPhotoUploadError && error.reason === "upload"
-          ? PHOTO_UPLOAD_ERROR_MESSAGE
-          : SUBMIT_ERROR_MESSAGE,
-      );
+      setSubmitError(getOrderSubmitErrorMessage(error));
     } finally {
       setUploadProgress(null);
     }
@@ -646,10 +719,11 @@ export default function OrderForm() {
                   }
               }
               discountCode={discountCode}
+              appliedDiscount={appliedDiscount}
               discountCodeError={discountCodeError}
-              discountCodeTouched={discountCodeTouched}
+              isCheckingDiscountCode={isCheckingDiscountCode}
               onDiscountCodeChange={(value) => {
-                setDiscountCodeTouched(false);
+                clearDiscountCodeState();
 
                 form.setValue("discountCode", value, {
                   shouldDirty: true,
@@ -657,10 +731,10 @@ export default function OrderForm() {
                 });
               }}
               onDiscountCodeApply={() => {
-                setDiscountCodeTouched(true);
+                void applyDiscountCode(discountCode);
               }}
               onDiscountCodeClear={() => {
-                setDiscountCodeTouched(false);
+                clearDiscountCodeState();
 
                 form.setValue("discountCode", "", {
                   shouldDirty: true,
@@ -747,7 +821,7 @@ export default function OrderForm() {
         type={selectedCalendarType}
         quantityOption={selectedQuantityOption}
         customQuantity={customQuantity}
-        discountCode={discountCode}
+        appliedDiscount={appliedDiscount}
         isSubmitting={isSubmitting}
         submitDisabled={!canSubmitWithTurnstile}
         uploadProgress={isUploadingPhotos ? uploadProgress : null}

@@ -8,6 +8,7 @@ import {
 } from "@/app/types/types";
 import { getDeliveryPrice } from "@/helpers/delivery";
 import { getDiscountAmount } from "@/helpers/discount-codes";
+import { findDiscountCode } from "@/lib/discount-codes";
 
 /** Same call shape as app/api/orders/route.ts uses for the server-side price. */
 function priceFor(type: (typeof orderableCalendarTypesValues)[number], quantity: number) {
@@ -81,7 +82,7 @@ describe("getCalendarPrice", () => {
 
 describe("discounts and delivery", () => {
   it("applies ANNUM20 as 20 % of the goods price", () => {
-    const discount = getDiscountAmount(83.7, "ANNUM20");
+    const discount = getDiscountAmount(83.7, findDiscountCode("ANNUM20"));
 
     expect(discount.isValid).toBe(true);
     expect(discount.discountAmount).toBe(16.74);
@@ -90,7 +91,7 @@ describe("discounts and delivery", () => {
   });
 
   it("normalizes case and whitespace of the code", () => {
-    const discount = getDiscountAmount(49, "  annum20 ");
+    const discount = getDiscountAmount(49, findDiscountCode("  annum20 "));
 
     expect(discount.isValid).toBe(true);
     expect(discount.code).toBe("ANNUM20");
@@ -99,7 +100,8 @@ describe("discounts and delivery", () => {
   });
 
   it("ignores unknown codes without changing the price", () => {
-    expect(getDiscountAmount(100, "NOPE")).toMatchObject({
+    expect(findDiscountCode("NOPE")).toBeNull();
+    expect(getDiscountAmount(100, findDiscountCode("NOPE"))).toMatchObject({
       isValid: false,
       discountAmount: 0,
       finalPrice: 100,
@@ -107,8 +109,8 @@ describe("discounts and delivery", () => {
   });
 
   it("no longer accepts the retired ANNUM10 and RODINA15 codes", () => {
-    expect(getDiscountAmount(49, "ANNUM10").isValid).toBe(false);
-    expect(getDiscountAmount(49, "RODINA15").isValid).toBe(false);
+    expect(findDiscountCode("ANNUM10")).toBeNull();
+    expect(findDiscountCode("RODINA15")).toBeNull();
   });
 
   it("charges nothing for personal pickup", () => {
@@ -127,7 +129,7 @@ describe("price consistency between the order route and the database", () => {
           combinations++;
 
           const goods = priceFor(type, quantity);
-          const discount = getDiscountAmount(goods, code);
+          const discount = getDiscountAmount(goods, findDiscountCode(code));
           // Same expression as app/api/orders/route.ts (finalTotalPrice).
           const total = discount.finalPrice! + getDeliveryPrice();
 
