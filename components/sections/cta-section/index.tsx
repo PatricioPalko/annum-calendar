@@ -30,7 +30,7 @@ export function CTASection({ className }: CTASectionProps) {
 
             <Text variant="lead" className="mt-4 max-w-xl text-[#FFF7F4]/85">
               Vyberte fotografie, ktoré vám vždy vyčaria úsmev. My z nich
-              vytvoríme kalendár plný vašich spomienok, s láskou ho zabalíme a
+              vytvoríme kalendár plný Vašich spomienok, s láskou ho zabalíme a
               odovzdáme pripravený robiť radosť po celý rok.
             </Text>
 

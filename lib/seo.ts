@@ -8,7 +8,7 @@ export const SITE_LOCALE = "sk_SK";
 export const HOME_TITLE = "Fotokalendár z vlastných fotiek | Annum";
 
 export const HOME_DESCRIPTION =
-  "Personalizovaný A3 fotokalendár z vašich fotiek. Nahrajte snímky a my pripravíme kalendár spomienok — s meninami, narodeninami a darčekovým zabalením.";
+  "Personalizovaný A3 fotokalendár z Vašich fotiek. Nahrajte snímky a my pripravíme kalendár spomienok — s meninami, narodeninami a darčekovým zabalením.";
 
 export const OG_IMAGE = {
   url: "/og-image.jpg",

@@ -36,7 +36,7 @@ export function AboutSection() {
           </Heading>
 
           <Text variant="lead" className="mx-auto mt-4 max-w-2xl text-center">
-            Annum je personalizovaný A3 fotokalendár z vašich fotiek. Vyberiete
+            Annum je personalizovaný A3 fotokalendár z Vašich fotiek. Vyberiete
             variant, nahráte fotky a odošlete objednávku. Rozloženie, tlač aj
             zabalenie pripravíme my.
           </Text>

@@ -37,9 +37,9 @@ export function HeroSection() {
           </Heading>
 
           <Text variant="lead" className="mt-6 max-w-lg text-primary/80">
-            Personalizovaný A3 fotokalendár z vašich fotiek. Premeňte chvíle,
+            Personalizovaný A3 fotokalendár z Vašich fotiek. Premeňte chvíle,
             ku ktorým sa radi vraciate, na kalendár spomienok — bez zložitého
-            editora, pekne zabalený.
+            editora.
           </Text>
 
           <ul className="mt-6 space-y-2.5">

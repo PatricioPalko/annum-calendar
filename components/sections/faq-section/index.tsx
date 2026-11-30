@@ -1,10 +1,10 @@
+import { JsonLd } from "@/components/seo/json-ld";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { JsonLd } from "@/components/seo/json-ld";
 import { Heading, SectionLabel, Text } from "@/components/ui/typography";
 
 import { MAX_PHOTOS, MIN_PHOTOS } from "@/lib/order/config";
@@ -26,11 +26,6 @@ const faqSections = [
         question: "Musím niečo layoutovať alebo upravovať fotky?",
         answer:
           "Nie. Nahrajete fotky a my pripravíme rozloženie, tlač aj zabalenie. Nemusíte riešiť editor ani grafiku.",
-      },
-      {
-        question: "Príde kalendár pekne zabalený?",
-        answer:
-          "Áno. V cene je príprava, tlač a zabalenie.",
       },
       {
         question: "Môžem objednať viac rovnakých kalendárov naraz?",

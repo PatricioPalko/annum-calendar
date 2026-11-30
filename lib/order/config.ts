@@ -19,10 +19,10 @@ export const MEMORY_SET_PACK_PRICES = {
 export const MEMORY_SET_LABEL = "Memory set";
 
 export const ORDER_SHARED_INCLUSIONS = [
-  "Personalizovaný fotokalendár vo formáte A3 s kovovou väzbou čiernej farby",
+  "Personalizovaný fotokalendár vo formáte A3 s kovovou väzbou bielej farby",
   "13 strán (titulná strana + 12 mesiacov)",
   "Vaše fotky rozložené do 12 mesiacov (min. 14, odporúčame 30+)",
-  "Príprava, tlač a pekné zabalenie v cene",
+  "Grafické spracovanie, príprava a tlač v cene",
   "Osobný odber v Košiciach zdarma",
   "Vhodné ako vianočný darček",
 ] as const;
