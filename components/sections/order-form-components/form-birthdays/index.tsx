@@ -257,7 +257,7 @@ export function BirthdaysFieldArray({
                         value={field.value ?? ""}
                         placeholder="Napr. Martin"
                         enterKeyHint="done"
-                        className={`${orderFormBirthdayControlClassName} ${birthdayControlHeightClass} w-full min-w-0 text-base placeholder:text-sm sm:text-sm`}
+                        className={`${orderFormBirthdayControlClassName} ${birthdayControlHeightClass} w-full min-w-0`}
                         aria-invalid={fieldState.invalid}
                         aria-describedby={
                           fieldState.invalid ? errorId : undefined
