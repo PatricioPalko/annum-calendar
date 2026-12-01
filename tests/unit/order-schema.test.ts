@@ -34,4 +34,27 @@ describe("order form schema", () => {
   it.each(["bank_transfer", "cash"])("accepts %s", (paymentMethod) => {
     expect(orderSchema.safeParse({ ...formValues, paymentMethod }).success).toBe(true);
   });
+
+  function birthdayIssues(birthday: { day: number; month: number; name: string }) {
+    const result = orderSchema.safeParse({
+      ...formValues,
+      types: "premium",
+      paymentMethod: "cash",
+      birthdays: [birthday],
+    });
+
+    return (result.error?.issues ?? []).map(({ path, message }) => [path.join("."), message]);
+  }
+
+  it("requires the month of a half-filled birthday without calling the date invalid", () => {
+    expect(birthdayIssues({ day: 13, month: 0, name: "Test" })).toEqual([
+      ["birthdays.0.month", "Mesiac je povinný"],
+    ]);
+  });
+
+  it("rejects a birthday date that doesn't exist", () => {
+    expect(birthdayIssues({ day: 31, month: 2, name: "Test" })).toEqual([
+      ["birthdays.0.day", "Neplatný dátum."],
+    ]);
+  });
 });

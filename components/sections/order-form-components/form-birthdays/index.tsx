@@ -71,13 +71,18 @@ export function BirthdaysFieldArray({
     fields.length === 0 ||
     (birthdays?.every((entry) => entry.name?.trim().length > 0) ?? false);
 
-  async function validateBirthdayRow(index: number) {
-    await trigger([
-      `birthdays.${index}.day`,
-      `birthdays.${index}.month`,
-      `birthdays.${index}.name`,
-      `birthdays.${index}`,
-    ]);
+  // Validates only what the visitor has chosen so far, so picking the day of a
+  // new row doesn't flag the still-empty month and name. The date check (e.g.
+  // 31 February) is reported on the day field once both are chosen.
+  async function validateBirthdayDate(index: number, changed: "day" | "month") {
+    const entry = birthdays?.[index];
+    const otherIsChosen = changed === "day" ? Boolean(entry?.month) : Boolean(entry?.day);
+
+    await trigger(
+      otherIsChosen
+        ? [`birthdays.${index}.day`, `birthdays.${index}.month`]
+        : [`birthdays.${index}.${changed}`],
+    );
   }
 
   async function handleAddBirthday() {
@@ -142,7 +147,7 @@ export function BirthdaysFieldArray({
                         value={field.value ? String(field.value) : ""}
                         onValueChange={async (value) => {
                           field.onChange(Number(value));
-                          await validateBirthdayRow(index);
+                          await validateBirthdayDate(index, "day");
                         }}
                       >
                         <SelectTrigger
@@ -194,7 +199,7 @@ export function BirthdaysFieldArray({
                         value={field.value ? String(field.value) : ""}
                         onValueChange={async (value) => {
                           field.onChange(Number(value));
-                          await validateBirthdayRow(index);
+                          await validateBirthdayDate(index, "month");
                         }}
                       >
                         <SelectTrigger
@@ -251,11 +256,20 @@ export function BirthdaysFieldArray({
                         id={fieldId}
                         value={field.value ?? ""}
                         placeholder="Napr. Martin"
-                        className={`${orderFormBirthdayControlClassName} ${birthdayControlHeightClass} w-full min-w-0 text-base sm:text-sm`}
+                        enterKeyHint="done"
+                        className={`${orderFormBirthdayControlClassName} ${birthdayControlHeightClass} w-full min-w-0 text-base placeholder:text-sm sm:text-sm`}
                         aria-invalid={fieldState.invalid}
                         aria-describedby={
                           fieldState.invalid ? errorId : undefined
                         }
+                        onKeyDown={(event) => {
+                          // Enter confirms the name (closes the keyboard)
+                          // instead of submitting the whole order form.
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            event.currentTarget.blur();
+                          }
+                        }}
                         onChange={(event) => {
                           field.onChange(event.target.value);
                           void trigger(`birthdays.${index}.name`);

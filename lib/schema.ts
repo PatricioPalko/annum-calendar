@@ -28,6 +28,12 @@ const birthdaySchema = z
       ),
   })
   .superRefine((value, ctx) => {
+    // An unchosen day or month already has its own "required" error; checking
+    // the date before both are chosen would flag a half-filled row as invalid.
+    if (value.day < 1 || value.month < 1) {
+      return;
+    }
+
     if (!isValidCalendarDayMonth(value.day, value.month)) {
       ctx.addIssue({
         code: "custom",
