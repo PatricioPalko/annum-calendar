@@ -13,16 +13,19 @@ const heroHighlights = [
 export function HeroSection() {
   return (
     <section className="relative mx-auto max-w-6xl py-4 sm:py-10">
-      <div className="relative z-10 grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-12">
+      <div className="relative z-10 grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:items-center lg:gap-12">
         <div className="relative">
           <SectionLabel>Kalendár spomienok</SectionLabel>
 
-          <Heading as="h1" className="mt-3 max-w-xl">
+          <Heading
+            as="h1"
+            className="mt-3 max-w-xl md:text-5xl md:leading-[1.02] lg:text-7xl lg:leading-[0.98]"
+          >
             Vaše momenty
             <span className="relative mt-1 block pb-3 text-secondary sm:pb-4">
               po celý rok.
               <span
-                className="pointer-events-none absolute left-0 top-[88%] block w-[11.5rem] sm:w-[15rem] md:w-[18rem]"
+                className="pointer-events-none absolute left-0 top-[88%] block w-[11.5rem] sm:w-[15rem] lg:w-[18rem]"
                 aria-hidden
               >
                 <Image
@@ -70,14 +73,14 @@ export function HeroSection() {
           </div>
         </div>
 
-        <div className="relative lg:pt-4">
+        <div className="relative mx-auto w-2/3 max-w-xs md:w-full md:max-w-none lg:pt-4">
           <Image
             src="/hero1.webp"
             alt="Personalizovaný A3 fotokalendár z vlastných fotiek"
             width={800}
             height={1000}
             priority
-            sizes="(min-width: 1024px) 540px, 100vw"
+            sizes="(min-width: 1024px) 540px, (min-width: 768px) 45vw, 66vw"
             className="aspect-4/5 w-full object-contain object-center"
           />
         </div>

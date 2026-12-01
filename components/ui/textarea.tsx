@@ -9,7 +9,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
       className={cn(
         [
           "min-h-28 w-full min-w-0 resize-y rounded-md border border-[#EAD6DE] bg-white px-4 py-3",
-          "text-sm font-semibold text-[#3E0F28] shadow-sm transition-all duration-200",
+          "text-base font-semibold text-[#3E0F28] shadow-sm transition-all duration-200 sm:text-sm",
           "placeholder:text-[#3E0F28]/40",
           "outline-none",
           "hover:border-[#FC5A61]/50 hover:bg-[#FFF7F4]",

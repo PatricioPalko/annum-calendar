@@ -97,11 +97,15 @@ export function BirthdaysFieldArray({
 
     // 0 = not chosen yet: the selects show their placeholder and the schema
     // requires a choice, so no birthday silently defaults to 1 January.
-    append({
-      day: 0,
-      month: 0,
-      name: "",
-    });
+    // No auto-focus: on phones it opens the keyboard and zooms in.
+    append(
+      {
+        day: 0,
+        month: 0,
+        name: "",
+      },
+      { shouldFocus: false },
+    );
   }
 
   return (
@@ -247,7 +251,7 @@ export function BirthdaysFieldArray({
                         id={fieldId}
                         value={field.value ?? ""}
                         placeholder="Napr. Martin"
-                        className={`${orderFormBirthdayControlClassName} ${birthdayControlHeightClass} w-full min-w-0`}
+                        className={`${orderFormBirthdayControlClassName} ${birthdayControlHeightClass} w-full min-w-0 text-base sm:text-sm`}
                         aria-invalid={fieldState.invalid}
                         aria-describedby={
                           fieldState.invalid ? errorId : undefined
